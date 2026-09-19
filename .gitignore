@@ -1,0 +1,10 @@
+# Cache de Python
+__pycache__/
+*.pyc
+
+# Archivos de datos y registros
+#*.pickle
+#*.log
+
+# Resultados e imágenes generadas
+arbol_individuo_correcto.png
