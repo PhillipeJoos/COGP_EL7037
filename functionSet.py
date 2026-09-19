@@ -163,3 +163,37 @@ def root_conVector1(img1):
     image1=conVector(img1)
     feature_vector=numpy.concatenate((image1),axis=0)
     return feature_vector
+
+
+# Operadores de borde
+
+
+
+from scipy import ndimage
+import numpy as np
+
+
+def sobel_filter(image):
+    """Aplica el filtro de Sobel (magnitud del gradiente)."""
+    sx = ndimage.sobel(image, axis=0)
+    sy = ndimage.sobel(image, axis=1)
+    return hypot(sx, sy)
+
+
+def laplacian_filter(image):
+    """Aplica el filtro Laplaciano (segunda derivada)."""
+    return abs(ndimage.laplace(image))
+
+
+def prewitt_filter(image):
+    """Aplica el filtro de Prewitt."""
+    px = ndimage.prewitt(image, axis=0)
+    py = ndimage.prewitt(image, axis=1)
+    return hypot(px, py)
+
+
+def diagonal_filter(image):
+    """Aplica el filtro de detección de bordes diagonal (direccional)."""
+    kernel = np.array([[-2, -1, 0], [-1, 1, 1], [0, 1, 2]], dtype=np.float64)
+    filtered = ndimage.convolve(image.astype(np.float64), kernel, mode="nearest")
+    return abs(filtered)

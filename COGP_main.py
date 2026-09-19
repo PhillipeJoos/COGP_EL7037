@@ -2,6 +2,7 @@
 import random
 import time
 import operator
+import warnings
 import evalGP
 import sys
 # only for strongly typed GP
@@ -15,7 +16,10 @@ from deap import base, creator, tools, gp
 from FEVal_norm_fast import evalTest_fromvector as evalTest
 from sklearn.svm import LinearSVC
 from sklearn.model_selection import cross_val_score
+from sklearn.exceptions import ConvergenceWarning
 from sklearn import preprocessing
+
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
 ##from FEVal_norm_fast import evalTest_multi as evalTest
 from FEVal_norm_fast import feature_length
 ##plot tree and save
@@ -96,6 +100,21 @@ pset.addPrimitive(np.abs, [filterData], filterData, name='Abs')
 pset.addPrimitive(fs.sqrt, [filterData], filterData, name='Sqrt')
 pset.addPrimitive(fs.relu, [filterData], filterData, name='Relu')
 pset.addPrimitive(fs.conv_filters, [filterData, ndarray], filterData, name='Conv')
+
+#boundary filters
+# Registramos las primitivas para filterData -> filterData
+pset.addPrimitive(
+    fs.sobel_filter, [filterData], filterData, name='SobelFilter'
+)
+pset.addPrimitive(
+    fs.laplacian_filter, [filterData], filterData, name='LaplaceFilter'
+)
+pset.addPrimitive(
+    fs.prewitt_filter, [filterData], filterData, name='PrewittFilter'
+)
+pset.addPrimitive(
+    fs.diagonal_filter, [filterData], filterData, name='DiagonalFilter'
+)
 
 #Terminals
 pset.renameArguments(ARG0='grey')

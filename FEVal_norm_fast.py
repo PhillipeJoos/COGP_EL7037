@@ -1,6 +1,10 @@
+import warnings
 import numpy as np
 from sklearn.svm import LinearSVC
+from sklearn.exceptions import ConvergenceWarning
 from sklearn import preprocessing
+
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
 def feature_length(ind, instances, toolbox):
     func=toolbox.compile(ind)
