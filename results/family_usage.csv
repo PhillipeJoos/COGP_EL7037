@@ -1,0 +1,2 @@
+strategy,dataset,agg,conv,pool,rescale,root
+A,FEI_1,0.011,0.068,0.03,0.023,0.011

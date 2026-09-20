@@ -1,0 +1,60 @@
+"""
+Definición declarativa de las estrategias del proyecto.
+
+Una estrategia NO es un archivo de código: es un diccionario que dice qué
+subconjunto del catálogo de primitivas se registra en el pset. Agregar una
+Estrategia E = agregar 4 líneas acá, no copiar un functionSet.
+
+Notas de diseño:
+  - 'core' entra siempre (Root*, MaxP, Conv, y los efímeros float/kernelSize).
+    Sin eso el pset deja de ser cerrado y DEAP no puede generar árboles.
+  - B y C mantienen Conv: si sacas la convolución aprendida, ya no estás
+    comparando "qué operadores emergen" sino otro algoritmo. Si quieres
+    justamente medir eso, hazlo como estrategia aparte (B_noconv) y decláralo.
+  - D restringe a propósito: es la ablación que responde "¿cuánto se pierde
+    al reducir la capacidad representacional?".
+"""
+
+STRATEGIES = {
+    "A": {
+        "label": "Completa (COGP original)",
+        "exclude_tags": ["edge", "texture"],
+        "description": "Conjunto de funciones del paper de Bi et al. (2019). Baseline del método de referencia.",
+    },
+    "B": {
+        "label": "Orientada a bordes",
+        "exclude_tags": ["texture"],
+        "description": "Conjunto completo + operadores de borde (Sobel, Laplace, Prewitt, Diagonal).",
+    },
+    "C": {
+        "label": "Orientada a textura",
+        "exclude_tags": ["edge"],
+        "description": "Conjunto completo + operadores de textura (Gauss, mediana, Gabor, LBP, varianza local).",
+    },
+    "D": {
+        "label": "Restringida",
+        "include_tags": ["core"],
+        "exclude": ["Root1"],
+        "description": "Solo Root2-4, MaxP y Conv: sin agregación, sin reescalado, sin ZMaxP.",
+    },
+    # Variantes 'puras' útiles si quieres separar el efecto "agregar operadores"
+    # del efecto "sesgar el espacio de búsqueda". Opcionales.
+    "B_only": {
+        "label": "Solo bordes",
+        "include_tags": ["core", "edge"],
+        "description": "Núcleo + bordes, sin agregación ni reescalado genérico.",
+    },
+    "C_only": {
+        "label": "Solo textura",
+        "include_tags": ["core", "texture"],
+        "description": "Núcleo + textura, sin agregación ni reescalado genérico.",
+    },
+}
+
+
+def get(name):
+    if name not in STRATEGIES:
+        raise KeyError(
+            f"Estrategia '{name}' no definida. Disponibles: {sorted(STRATEGIES)}"
+        )
+    return STRATEGIES[name]

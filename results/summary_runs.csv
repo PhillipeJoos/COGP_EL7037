@@ -1,0 +1,2 @@
+strategy,strategy_label,dataset,seed,train_fitness,test_accuracy,n_features,tree_size,tree_depth,train_time_s,n_primitives,path
+A,Completa (COGP original),FEI_1,1,94.67,90.0,1200,22,5,175.390625,19,c:\UNIVERSIDAD\Computacion evolutivca\COGP_EL7037\results\A\FEI_1\seed_01

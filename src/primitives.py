@@ -1,0 +1,178 @@
+"""
+Catálogo ÚNICO de primitivas y terminales de COGP.
+
+Idea central: no existen functionSet_A.py, functionSet_B.py, ... duplicados.
+Existe un solo catálogo, y cada estrategia es un FILTRO sobre este catálogo
+(por nombre o por tag). Así, si mañana arreglas un bug en `mixconadd`, queda
+arreglado para las cuatro estrategias.
+
+Tags disponibles:
+    root        -> capa de concatenación (Root1..Root4)
+    pool        -> MaxP / ZMaxP
+    conv        -> convolución con filtro evolucionado
+    agg         -> Add / Sub ponderados
+    rescale     -> Abs / Sqrt / ReLU
+    edge        -> Sobel, Laplace, Prewitt, Diagonal
+    texture     -> Gauss, mediana, Gabor, LBP, varianza local
+    core        -> mínimo indispensable para que el pset sea válido
+"""
+
+from dataclasses import dataclass
+from typing import Callable, Tuple, FrozenSet, Any
+
+import numpy as np
+
+import functionSet as fs
+import functionSet_extra as fx
+from strongGPDataType import ndarray, kernelSize, histdata, filterData, poolingType
+
+
+@dataclass(frozen=True)
+class Prim:
+    name: str
+    func: Callable
+    in_types: Tuple[Any, ...]
+    out_type: Any
+    tags: FrozenSet[str]
+
+
+@dataclass(frozen=True)
+class Eph:
+    name: str
+    gen: Callable
+    ret_type: Any
+    tags: FrozenSet[str]
+
+
+def _P(name, func, in_types, out_type, *tags) -> Prim:
+    return Prim(name, func, tuple(in_types), out_type, frozenset(tags))
+
+
+def _unary_both(base_name, func, *tags):
+    """Registra una operación imagen->imagen en los dos niveles del STGP.
+
+    Convención de nombres heredada del código original de Bi et al.:
+    sin sufijo = capa de convolución (filterData), con sufijo 'F' = capa
+    flexible convolución/pooling (poolingType).
+    """
+    return [
+        _P(base_name, func, [filterData], filterData, *tags),
+        _P(base_name + "F", func, [poolingType], poolingType, *tags),
+    ]
+
+
+# --------------------------------------------------------------------------
+# CATÁLOGO
+# --------------------------------------------------------------------------
+CATALOG = [
+    # --- capa de concatenación (salida del árbol) -------------------------
+    _P("Root1", fs.root_conVector2, [histdata, histdata], histdata, "root", "core"),
+    _P("Root2", fs.root_conVector2, [poolingType, poolingType], histdata, "root", "core"),
+    _P("Root3", fs.root_conVector3, [poolingType] * 3, histdata, "root", "core"),
+    _P("Root4", fs.root_conVector4, [poolingType] * 4, histdata, "root", "core"),
+
+    # --- pooling ----------------------------------------------------------
+    # MaxP es el ÚNICO puente filterData -> poolingType: nunca lo quites.
+    _P("MaxP", fs.maxP, [filterData, kernelSize, kernelSize], poolingType, "pool", "core"),
+    _P("MaxPF", fs.maxP, [poolingType, kernelSize, kernelSize], poolingType, "pool"),
+    _P("ZMaxPF", fs.ZeromaxP, [poolingType, kernelSize, kernelSize], poolingType, "pool"),
+
+    # --- agregación ponderada --------------------------------------------
+    _P("M_Add", fs.mixconadd, [filterData, float, filterData, float], filterData, "agg"),
+    _P("M_Sub", fs.mixconsub, [filterData, float, filterData, float], filterData, "agg"),
+    _P("Mix_AddF", fs.mixconadd, [poolingType, float, poolingType, float], poolingType, "agg"),
+    _P("Mix_SubF", fs.mixconsub, [poolingType, float, poolingType, float], poolingType, "agg"),
+
+    # --- convolución con filtro evolucionado ------------------------------
+    _P("Conv", fs.conv_filters, [filterData, ndarray], filterData, "conv", "core"),
+    _P("ConvF", fs.conv_filters, [poolingType, ndarray], poolingType, "conv"),
+
+    # --- reescalado / activación ------------------------------------------
+    *_unary_both("Abs", np.abs, "rescale"),
+    *_unary_both("Sqrt", fs.sqrt, "rescale"),
+    *_unary_both("Relu", fs.relu, "rescale"),
+
+    # --- bordes (tu aporte actual) ----------------------------------------
+    *_unary_both("SobelFilter", fs.sobel_filter, "edge"),
+    *_unary_both("LaplaceFilter", fs.laplacian_filter, "edge"),
+    *_unary_both("PrewittFilter", fs.prewitt_filter, "edge"),
+    *_unary_both("DiagonalFilter", fs.diagonal_filter, "edge"),
+
+    # --- textura ----------------------------------------------------------
+    *_unary_both("Gauss1", fx.gaussian1, "texture"),
+    *_unary_both("Gauss2", fx.gaussian2, "texture"),
+    *_unary_both("Median3", fx.median3, "texture"),
+    *_unary_both("Gabor", fx.gabor_mag, "texture"),
+    *_unary_both("LBP", fx.lbp_image, "texture"),
+    *_unary_both("LocalVar", fx.local_variance, "texture"),
+    *_unary_both("GradMag", fx.gradient_magnitude, "texture"),
+]
+
+EPHEMERALS = [
+    Eph("randomD", lambda: round(np.random.random(), 3), float, frozenset({"core"})),
+    Eph("filters3", lambda: list(fs.random_filters(3)), ndarray, frozenset({"conv"})),
+    Eph("filters5", lambda: list(fs.random_filters(5)), ndarray, frozenset({"conv"})),
+    Eph("filters7", lambda: list(fs.random_filters(7)), ndarray, frozenset({"conv"})),
+    Eph("kernelSize", lambda: int(np.random.choice([2, 4])), kernelSize, frozenset({"core"})),
+]
+
+BY_NAME = {p.name: p for p in CATALOG}
+EPH_BY_NAME = {e.name: e for e in EPHEMERALS}
+
+
+def select(include_tags=None, exclude_tags=None, include=None, exclude=None):
+    """Devuelve la lista de primitivas que cumple el filtro de una estrategia.
+
+    include/exclude por nombre tienen prioridad sobre los tags.
+    """
+    include_tags = set(include_tags or [])
+    exclude_tags = set(exclude_tags or [])
+    include = set(include or [])
+    exclude = set(exclude or [])
+
+    chosen = []
+    for p in CATALOG:
+        keep = bool(p.tags & include_tags) if include_tags else True
+        if p.tags & exclude_tags:
+            keep = False
+        if p.name in include:
+            keep = True
+        if p.name in exclude:
+            keep = False
+        if keep:
+            chosen.append(p)
+    return chosen
+
+
+def validate(prims, ephemerals):
+    """Verifica que el pset sea CERRADO antes de gastar horas de CPU.
+
+    DEAP explota (o peor: genera árboles degenerados) si un tipo requerido no
+    es producible por ninguna primitiva/terminal. Esto pasa fácil al recortar
+    el conjunto para la Estrategia D.
+    """
+    producible = {filterData}                       # ARG0 = imagen de entrada
+    producible |= {e.ret_type for e in ephemerals}
+
+    changed = True
+    while changed:
+        changed = False
+        for p in prims:
+            if p.out_type not in producible and all(t in producible for t in p.in_types):
+                producible.add(p.out_type)
+                changed = True
+
+    problems = []
+    if histdata not in producible:
+        problems.append(
+            "No hay camino de filterData a histdata: el árbol no puede producir "
+            "un vector de características. Revisa que queden MaxP y algún Root."
+        )
+    for p in prims:
+        faltan = [t for t in p.in_types if t not in producible]
+        if faltan:
+            problems.append(
+                f"La primitiva {p.name} necesita {[getattr(t, '__name__', t) for t in faltan]} "
+                f"y nada lo produce."
+            )
+    return problems
