@@ -117,24 +117,13 @@ def main():
     # Guardamos los handles de las cajas antes de agregar los puntos
     handles, labels = ax.get_legend_handles_labels()
 
-    sns.stripplot(
-        **common,
-        dodge=True,
-        size=4.5,
-        jitter=0.08,
-        edgecolor="white",
-        linewidth=0.6,
-        alpha=0.95,
-        zorder=3,
-    )
-
     ax.set_xlabel("")
     if es_hof:
         ax.set_ylabel("% de nodos internos\n(promedio del Hall of Fame por corrida)")
-        titulo = f"Uso de operadores por familia (HOF) — {args.dataset}"
+        titulo = f"Distribución del uso de operadores (HOF) — {args.dataset}"
     else:
         ax.set_ylabel("% de nodos internos del mejor individuo")
-        titulo = f"Distribución del uso de operadores — {args.dataset}"
+        titulo = f"Distribución del uso de operadores (Mejor individuo) — {args.dataset}"
     ax.set_title(titulo, fontsize=13.5, fontweight="bold", pad=14)
 
     # Leyenda con n de corridas por estrategia (cada punto = 1 corrida)

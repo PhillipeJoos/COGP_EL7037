@@ -1,14 +1,14 @@
 # Cache de Python
 __pycache__/
 *.pyc
-.vscode/
+*.vscode/
 
 # Archivos de datos y registros
 #*.pickle
 #*.log
 
 # Resultados e imágenes generadas
-*.png
+#*.png
 
 # Dataset JAFFE: uso no comercial, licencia prohíbe redistribuirlo
 # (incluye GitHub/Kaggle). Cubre ambos casings por si se clona en un
