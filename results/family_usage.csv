@@ -1,2 +1,5 @@
-strategy,dataset,agg,conv,pool,rescale,root
-A,FEI_1,0.011,0.068,0.03,0.023,0.011
+strategy,dataset,agg,conv,edge,pool,rescale,root,texture
+A,FEI_1,0.233,0.201,0.0,0.199,0.291,0.076,0.0
+B,FEI_1,0.152,0.079,0.291,0.252,0.154,0.072,0.0
+C,FEI_1,0.083,0.083,0.0,0.167,0.333,0.083,0.25
+D,FEI_1,0.0,0.773,0.0,0.182,0.0,0.045,0.0

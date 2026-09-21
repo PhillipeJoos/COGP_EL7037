@@ -2,13 +2,24 @@
 """
 ¿Qué operadores emergen? — el análisis central de la propuesta del proyecto.
 
-Calcula, por (estrategia, dataset):
-  - frecuencia de uso: cuántos nodos de cada tipo aparecen en promedio
-  - tasa de adopción: en qué fracción de las corridas aparece al menos una vez
-  - enriquecimiento: uso relativo a la disponibilidad del operador en el pset
+Dos correcciones importantes respecto de la primera versión:
 
-La tasa de adopción es la métrica honesta: un operador puede aparecer mucho en
-una corrida afortunada y en ninguna otra. Reporta ambas.
+1. El denominador son los NODOS INTERNOS (aridad > 0), no todos los nodos.
+   Los terminales (Image0, 0.253, "4", las listas de filtros) son la mitad
+   del árbol y al incluirlos todas las fracciones quedan aplastadas y no
+   comparables entre estrategias que usan distinta cantidad de terminales.
+
+2. La fracción por familia se agrega SUMANDO dentro de cada corrida y recién
+   después se promedia entre corridas. Promediar directamente las fracciones
+   de cada operador da un promedio de promedios que no suma 1 y subestima las
+   familias con muchos operadores.
+
+Métricas que reporta:
+  - mean_share      : fracción de nodos internos del mejor individuo
+  - adoption_rate   : fracción de corridas donde el operador aparece ≥1 vez
+  - availability    : en cuántas corridas el operador estaba en el pset
+  - enrichment      : mean_share observado / share esperado si la elección
+                      fuera uniforme entre los operadores disponibles
 
     python analysis/building_blocks_freq.py [--plot]
 """
@@ -24,7 +35,6 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(ROOT, "results")
 
-# Familias para agrupar el reporte (mismos tags que src/primitives.py)
 FAMILIAS = {
     "root": ["Root1", "Root2", "Root3", "Root4"],
     "pool": ["MaxP", "MaxPF", "ZMaxPF"],
@@ -50,22 +60,32 @@ def load():
     return corridas
 
 
+def internal_counts(m):
+    """Cuenta solo los nodos con aridad > 0 (funciones, no terminales)."""
+    arbol = m["best_tree"]
+    nombres, aridades = arbol["nodes"], arbol["arities"]
+    return Counter(n for n, a in zip(nombres, aridades) if a > 0)
+
+
 def tabla_operadores(corridas):
     filas = []
     for m in corridas:
-        cuentas = Counter(m["best_tree"]["node_counts"])
+        cuentas = internal_counts(m)
         total = sum(cuentas.values())
-        disponibles = set(m["primitives"])
+        disponibles = list(m["primitives"])
         for op in disponibles:
+            c = cuentas.get(op, 0)
             filas.append({
                 "strategy": m["strategy"],
                 "dataset": m["dataset"],
                 "seed": m["seed"],
                 "operator": op,
                 "family": FAMILIA_DE.get(op, "otro"),
-                "count": cuentas.get(op, 0),
-                "share": cuentas.get(op, 0) / total if total else 0.0,
-                "used": int(cuentas.get(op, 0) > 0),
+                "count": c,
+                "share": c / total if total else 0.0,
+                "used": int(c > 0),
+                "uniform_share": 1.0 / len(disponibles),
+                "internal_nodes": total,
             })
     return pd.DataFrame(filas)
 
@@ -81,26 +101,37 @@ def main():
                 .agg(mean_count=("count", "mean"),
                      mean_share=("share", "mean"),
                      adoption_rate=("used", "mean"),
+                     uniform_share=("uniform_share", "mean"),
                      n_runs=("seed", "count"))
-                .round(3).reset_index()
-                .sort_values(["strategy", "dataset", "mean_share"], ascending=[True, True, False]))
+                .reset_index())
+    por_op["enrichment"] = (por_op["mean_share"] / por_op["uniform_share"]).round(2)
+    por_op = por_op.round(3).sort_values(
+        ["strategy", "dataset", "mean_share"], ascending=[True, True, False])
     por_op.to_csv(os.path.join(RESULTS, "operator_usage.csv"), index=False)
 
-    por_fam = (df.groupby(["strategy", "dataset", "family"])
-                 .agg(mean_share=("share", "mean"))
-                 .round(3).reset_index()
-                 .pivot_table(index=["strategy", "dataset"], columns="family",
-                              values="mean_share", fill_value=0.0))
+    # Por familia: primero sumar dentro de cada corrida, después promediar.
+    por_corrida = (df.groupby(["strategy", "dataset", "seed", "family"])["share"]
+                     .sum().reset_index())
+    por_fam = (por_corrida.groupby(["strategy", "dataset", "family"])["share"]
+                          .mean().round(3).reset_index()
+                          .pivot_table(index=["strategy", "dataset"],
+                                       columns="family", values="share", fill_value=0.0))
     por_fam.to_csv(os.path.join(RESULTS, "family_usage.csv"))
 
-    print("Uso promedio por familia (fracción de nodos del mejor individuo):\n")
+    print("Uso por familia (fracción de NODOS INTERNOS del mejor individuo):\n")
     print(por_fam.to_string())
-    print(f"\nDetalle por operador en {RESULTS}/operator_usage.csv")
+    print("\nTop 5 operadores por estrategia (enrichment = uso / uso esperado uniforme):\n")
+    for (s, d), g in por_op.groupby(["strategy", "dataset"]):
+        top = g.head(5)[["operator", "mean_share", "adoption_rate", "enrichment"]]
+        print(f"--- {s} / {d} ---")
+        print(top.to_string(index=False))
+        print()
+    print(f"Detalle en {RESULTS}/operator_usage.csv")
 
     if args.plot:
         import matplotlib.pyplot as plt
         ax = por_fam.plot(kind="bar", stacked=True, figsize=(10, 5))
-        ax.set_ylabel("fracción de nodos")
+        ax.set_ylabel("fracción de nodos internos")
         ax.set_title("Composición de los mejores individuos por estrategia")
         plt.tight_layout()
         destino = os.path.join(RESULTS, "family_usage.png")

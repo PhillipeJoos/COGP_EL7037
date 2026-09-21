@@ -22,6 +22,7 @@ COGP_Project/
 ├── analysis/
 │   ├── collect.py               # results/ -> summary_runs.csv, summary_strategy.csv
 │   ├── building_blocks_freq.py  # qué operadores emergen
+│   ├── compare_strategies.py    # Wilcoxon pareado + costo
 │   └── plot_tree.py             # dibuja el mejor individuo de una corrida
 └── results/<estrategia>/<dataset>/seed_XX/
         metrics.json  hof.pickle  logbook.pickle  run.log  tree.png
@@ -46,6 +47,7 @@ python run.py -s B -d FEI_1 --seeds 7 --workers 8
 # análisis
 python analysis/collect.py
 python analysis/building_blocks_freq.py --plot
+python analysis/compare_strategies.py -d FEI_1
 python analysis/plot_tree.py results/B/FEI_1/seed_03
 ```
 
