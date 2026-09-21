@@ -8,3 +8,9 @@ __pycache__/
 
 # Resultados e imágenes generadas
 *.png
+
+# Dataset JAFFE: uso no comercial, licencia prohíbe redistribuirlo
+# (incluye GitHub/Kaggle). Cubre ambos casings por si se clona en un
+# filesystem case-sensitive (Linux/Mac); en Windows es la misma carpeta.
+data/jaffe/
+data/JAFFE/
