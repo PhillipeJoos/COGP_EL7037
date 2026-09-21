@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""
+Corte de ramas: qué tan robusto es el mejor árbol de una corrida frente a
+"apagar" una de sus ramas (los argumentos directos del Root que está en la
+raíz del árbol -- cada uno es una cadena completa de convolución/pooling que
+termina justo antes de la concatenación).
+
+Se APAGA, no se elimina: el tramo del vector de características final que
+aportaba esa rama se reemplaza por ceros (antes de normalizar), el resto del
+vector queda intacto, y se reusa el MISMO LinearSVC (mismos pesos, sin
+reentrenar). Eso responde "¿cuánto depende el modelo ya entrenado de que
+esta rama exista?" -- una pregunta distinta a "¿el árbol podría compensar si
+esta rama nunca hubiera existido?" (esa segunda pregunta sí exigiría
+reentrenar, porque el vector cambiaría de largo).
+
+OJO: experiment.py nunca guarda el LinearSVC/scaler que produjo el
+test_accuracy oficial de metrics.json (evalTest_fromvector los entrena y los
+bota). Así que "el SVM congelado" que usa este script es un reentreno
+nuestro, una sola vez, sobre las features SIN ablacionar -- no es literalmente
+el mismo objeto que generó el número en metrics.json. Por eso el script
+imprime su propio baseline junto al de metrics.json: si difieren notoriamente
+(LinearSVC no es 100% determinista) tómalo como una señal de que compares con
+cautela esa corrida puntual.
+
+A diferencia de collect.py/plot_tree.py, este script SÍ necesita hof.pickle
+(no le basta metrics.json), porque necesita el objeto Individual real para
+compilar cada rama por separado. Para deserializarlo hay que reconstruir el
+mismo pset/creator con el que se entrenó esa corrida -- por eso reusa
+strategies.py y primitives.py tal cual los usa experiment.py, no los
+reimplementa.
+
+Casos fuera de alcance (se detectan y se saltan, no se fuerzan): la raíz no
+es Root2/3/4 (p.ej. Root1, que combina dos sub-programas que ya terminan en
+su propio Root -- un árbol dentro de otro).
+
+Uso:
+    # una corrida
+    python analysis/branch_importance.py results/A/FEI_1/seed_01
+
+    # barrido: compara A vs B sobre FEI_1 para las semillas ya corridas
+    python analysis/branch_importance.py --sweep -s A B -d FEI_1 \\
+        --seeds 1-5,7,13 --plot
+"""
+
+import argparse
+import json
+import os
+import pickle
+import sys
+
+import numpy as np
+import pandas as pd
+from deap import base, creator, gp
+from scipy import stats
+from sklearn import preprocessing
+from sklearn.svm import LinearSVC
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "src")
+sys.path.insert(0, SRC)
+
+import datasets           # noqa: E402
+import functionSet as fs  # noqa: E402
+import gp_tree             # noqa: E402
+import primitives          # noqa: E402
+import strategies as st    # noqa: E402
+from strongGPDataType import filterData, histdata  # noqa: E402
+
+# Igual que experiment.py: las clases de DEAP se crean UNA vez por proceso,
+# antes de deserializar cualquier hof.pickle (si no existen, pickle.load
+# no sabe reconstruir los Individual guardados).
+if not hasattr(creator, "FitnessMax"):
+    creator.create("FitnessMax", base.Fitness, weights=(1.0,))
+if not hasattr(creator, "Individual"):
+    creator.create("Individual", gp.PrimitiveTree, fitness=creator.FitnessMax)
+
+_PSET_CACHE = {}
+
+
+def pset_toolbox_de(estrategia):
+    """Reconstruye el mismo pset/toolbox.compile que usó experiment.py para
+    esta estrategia. Cacheado: solo se arma una vez por estrategia por
+    proceso (addEphemeralConstant se queja si lo repites con specs distintos,
+    y aquí no hace falta -- las mismas 30 semillas de una estrategia
+    comparten pset)."""
+    if estrategia in _PSET_CACHE:
+        return _PSET_CACHE[estrategia]
+
+    spec = st.get(estrategia)
+    prims = primitives.select(
+        include_tags=spec.get("include_tags"), exclude_tags=spec.get("exclude_tags"),
+        include=spec.get("include"), exclude=spec.get("exclude"),
+    )
+    ephs = list(primitives.EPHEMERALS)
+    problemas = primitives.validate(prims, ephs)
+    if problemas:
+        raise SystemExit(f"pset inválido para estrategia '{estrategia}': {problemas}")
+
+    pset = gp_tree.PrimitiveSetTyped("MAIN", [filterData], histdata, prefix="Image")
+    for p in prims:
+        pset.addPrimitive(p.func, list(p.in_types), p.out_type, name=p.name)
+    pset.renameArguments(ARG0="grey")
+    for e in ephs:
+        pset.addEphemeralConstant(e.name, e.gen, e.ret_type)
+
+    toolbox = base.Toolbox()
+    toolbox.register("compile", gp.compile, pset=pset)
+
+    _PSET_CACHE[estrategia] = (pset, toolbox)
+    return pset, toolbox
+
+
+def ramas_del_arbol(individuo):
+    """Slices (en la lista prefija del individuo) de cada argumento directo
+    del Root que está en la raíz. None si la raíz no es Root2/3/4."""
+    raiz = individuo[0]
+    nombre = getattr(raiz, "name", "")
+    if not nombre.startswith("Root") or nombre == "Root1" or raiz.arity < 2:
+        return None
+
+    ramas, inicio = [], 1
+    for _ in range(raiz.arity):
+        fin = individuo.searchSubtree(inicio).stop
+        ramas.append(slice(inicio, fin))
+        inicio = fin
+    return ramas
+
+
+def analizar_corrida(run_dir):
+    with open(os.path.join(run_dir, "metrics.json")) as f:
+        m = json.load(f)
+    estrategia, dataset, seed = m["strategy"], m["dataset"], m["seed"]
+
+    # OJO con el orden: addEphemeralConstant() registra clases (filters3,
+    # filters5, filters7, kernelSize, randomD) como atributos del módulo
+    # gp_tree. pickle.load() necesita encontrarlas AHÍ para reconstruir los
+    # Terminal del individuo -- si building el pset después de deserializar,
+    # revienta con "Can't get attribute 'filters7' on module gp_tree".
+    _pset, toolbox = pset_toolbox_de(estrategia)
+
+    with open(os.path.join(run_dir, "hof.pickle"), "rb") as f:
+        hof = pickle.load(f)
+    individuo = hof[0]
+
+    ramas = ramas_del_arbol(individuo)
+    if ramas is None:
+        print(f"[{run_dir}] raíz = {individuo[0].name}, no es Root2/3/4 -> se omite.")
+        return None
+
+    x_train, y_train, x_test, y_test = datasets.load(dataset)
+
+    # Contribución de cada rama, calculada por separado (misma flatten que
+    # usa Root: fs.conVector).
+    piezas_train, piezas_test = [], []
+    for sl in ramas:
+        rama_func = toolbox.compile(expr=gp.PrimitiveTree(individuo[sl]))
+        piezas_train.append(np.stack([
+            fs.conVector(np.asarray(rama_func(x_train[i, :, :])))
+            for i in range(len(y_train))
+        ]))
+        piezas_test.append(np.stack([
+            fs.conVector(np.asarray(rama_func(x_test[j, :, :])))
+            for j in range(len(y_test))
+        ]))
+
+    vector_train = np.concatenate(piezas_train, axis=1)
+    vector_test = np.concatenate(piezas_test, axis=1)
+
+    # Sanity check: reconstruir por ramas debe dar EXACTAMENTE lo mismo que
+    # compilar el árbol completo. Si esto falla, el orden/segmentación de
+    # las ramas quedó mal calculado -- no seguir sin arreglarlo.
+    func_completo = toolbox.compile(expr=individuo)
+    referencia = fs.conVector(np.asarray(func_completo(x_test[0, :, :])))
+    if not np.allclose(referencia, vector_test[0], atol=1e-6):
+        raise RuntimeError(
+            f"[{run_dir}] el vector reconstruido rama por rama no calza con "
+            f"el árbol completo (orden de ramas mal calculado)."
+        )
+
+    scaler = preprocessing.MinMaxScaler().fit(vector_train)
+    train_norm = scaler.transform(vector_train)
+    test_norm = scaler.transform(vector_test)
+
+    lsvm = LinearSVC(random_state=0)
+    lsvm.fit(train_norm, y_train)
+    baseline_acc = round(100 * lsvm.score(test_norm, y_test), 2)
+
+    accs, inicio = [], 0
+    for pieza in piezas_test:
+        largo = pieza.shape[1]
+        apagado = vector_test.copy()
+        apagado[:, inicio:inicio + largo] = 0.0
+        accs.append(round(100 * lsvm.score(scaler.transform(apagado), y_test), 2))
+        inicio += largo
+
+    resultado = {
+        "strategy": estrategia, "dataset": dataset, "seed": seed,
+        "n_branches": len(ramas),
+        "baseline_acc": baseline_acc, "metrics_test_acc": m["test_accuracy"],
+        "branch_accs": accs,
+        "min_acc": min(accs), "max_acc": max(accs),
+        "mean_acc": round(sum(accs) / len(accs), 2),
+    }
+    with open(os.path.join(run_dir, "branch_importance.json"), "w") as f:
+        json.dump(resultado, f, indent=2)
+    return resultado
+
+
+def parse_seeds(texto):
+    seeds = []
+    for parte in texto.replace(",", " ").split():
+        if "-" in parte:
+            a, b = parte.split("-")
+            seeds.extend(range(int(a), int(b) + 1))
+        else:
+            seeds.append(int(parte))
+    return seeds
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("run_dir", nargs="?", help="results/<estrategia>/<dataset>/seed_XX")
+    ap.add_argument("--sweep", action="store_true", help="recorre varias corridas")
+    ap.add_argument("-s", "--strategies", nargs="+", default=["A", "B"])
+    ap.add_argument("-d", "--dataset", default="FEI_1")
+    ap.add_argument("--seeds", default="1-30")
+    ap.add_argument("--plot", action="store_true")
+    ap.add_argument("--out", default=os.path.join(ROOT, "results", "branch_importance.csv"))
+    args = ap.parse_args()
+
+    if not args.sweep:
+        if not args.run_dir:
+            raise SystemExit("Pasa un run_dir, o usa --sweep -s A B -d <dataset> --seeds ...")
+        r = analizar_corrida(args.run_dir)
+        if r:
+            print(f"[{r['strategy']}/{r['dataset']}/seed {r['seed']}] "
+                  f"baseline={r['baseline_acc']} (metrics.json={r['metrics_test_acc']})")
+            for i, acc in enumerate(r["branch_accs"], 1):
+                marca = "  <- la más crítica" if acc == r["min_acc"] else ""
+                print(f"  rama {i}/{r['n_branches']}: {acc}{marca}")
+            print(f"  resumen: min={r['min_acc']} max={r['max_acc']} mean={r['mean_acc']}")
+        return
+
+    filas = []
+    for estrategia in args.strategies:
+        for seed in parse_seeds(args.seeds):
+            run_dir = os.path.join(ROOT, "results", estrategia, args.dataset, f"seed_{seed:02d}")
+            if not os.path.exists(os.path.join(run_dir, "metrics.json")):
+                print(f"Aviso: no existe {run_dir}, se omite (¿ya corriste ese seed?).")
+                continue
+            r = analizar_corrida(run_dir)
+            if r:
+                filas.append(r)
+
+    if not filas:
+        raise SystemExit("No se pudo analizar ninguna corrida.")
+
+    df = pd.DataFrame(filas)
+    df.to_csv(args.out, index=False)
+    print(f"\nEscrito {args.out}\n")
+
+    resumen = df.groupby("strategy")[["min_acc", "mean_acc", "max_acc"]].agg(["mean", "std", "count"])
+    print("=== Resumen por estrategia (accuracy tras apagar ramas) ===")
+    print(resumen.to_string())
+
+    estrategias = sorted(df.strategy.unique())
+    if len(estrategias) == 2:
+        a, b = estrategias
+        print(f"\n=== Wilcoxon pareado por semilla, {a} vs {b} ===")
+        for metrica in ("min_acc", "mean_acc", "max_acc"):
+            da = df[df.strategy == a].set_index("seed")[metrica]
+            db = df[df.strategy == b].set_index("seed")[metrica]
+            comunes = sorted(set(da.index) & set(db.index))
+            if len(comunes) < 6:
+                print(f"  {metrica}: muy pocas semillas en común ({len(comunes)}) para Wilcoxon")
+                continue
+            x, y = da.loc[comunes], db.loc[comunes]
+            p = 1.0 if (x - y).abs().sum() == 0 else stats.wilcoxon(x, y).pvalue
+            veredicto = "sin diferencia significativa"
+            if p < 0.05:
+                veredicto = f"{a} más robusto" if x.mean() > y.mean() else f"{b} más robusto"
+            print(f"  {metrica}: {a}={x.mean():.2f} {b}={y.mean():.2f} "
+                  f"p={p:.4f} n={len(comunes)} -> {veredicto}")
+    else:
+        print("\n(Wilcoxon solo se corre automáticamente al comparar exactamente 2 estrategias.)")
+
+    if args.plot:
+        import matplotlib.pyplot as plt
+        fig, axes = plt.subplots(1, 3, figsize=(13, 4.5), sharey=True)
+        for ax, metrica in zip(axes, ("min_acc", "mean_acc", "max_acc")):
+            datos = [df[df.strategy == e][metrica].values for e in estrategias]
+            ax.boxplot(datos, labels=estrategias)
+            ax.set_title(metrica)
+            ax.set_ylabel("accuracy tras apagar rama (%)")
+        fig.suptitle(f"Robustez de ramas por estrategia -- {args.dataset}")
+        plt.tight_layout()
+        destino = os.path.join(ROOT, "results", "branch_importance.png")
+        plt.savefig(destino, dpi=200)
+        print(f"\nFigura en {destino}")
+
+
+if __name__ == "__main__":
+    main()
