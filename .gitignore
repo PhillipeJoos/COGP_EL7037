@@ -1,6 +1,7 @@
 # Cache de Python
 __pycache__/
 *.pyc
+.vscode/
 
 # Archivos de datos y registros
 #*.pickle

@@ -110,8 +110,13 @@ def main():
     por_op.to_csv(os.path.join(RESULTS, "operator_usage.csv"), index=False)
 
     # Por familia: primero sumar dentro de cada corrida, después promediar.
+    # Se guarda tanto el promedio (family_usage.csv, para tablas/stacked bar)
+    # como el detalle por semilla (family_usage_by_run.csv), que es lo que
+    # necesitas para un gráfico de barras con error o un boxplot honesto.
     por_corrida = (df.groupby(["strategy", "dataset", "seed", "family"])["share"]
                      .sum().reset_index())
+    por_corrida.to_csv(os.path.join(RESULTS, "family_usage_by_run.csv"), index=False)
+
     por_fam = (por_corrida.groupby(["strategy", "dataset", "family"])["share"]
                           .mean().round(3).reset_index()
                           .pivot_table(index=["strategy", "dataset"],
