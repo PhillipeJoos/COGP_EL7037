@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """
 Corte de ramas: qué tan robusto es el mejor árbol de una corrida frente a
-"apagar" una de sus ramas (los argumentos directos del Root que está en la
-raíz del árbol -- cada uno es una cadena completa de convolución/pooling que
-termina justo antes de la concatenación).
+"apagar" una de sus ramas -- una rama REAL es un argumento directo de un
+Root2/3/4 (el único que procesa imágenes de verdad, poolingType), una cadena
+completa de convolución/pooling que termina justo antes de concatenarse.
+
+Si la raíz (o algún nivel intermedio) es Root1 -- combina dos sub-programas
+que YA son histdata, no imágenes -- no se cuenta como "una rama": se recursa
+dentro de cada uno de sus dos hijos hasta encontrar el Root2/3/4 real que los
+encabeza. Root1 casi nunca significa menos ramas; normalmente significa dos
+(o más) sub-programas completos pegados, cada uno con las suyas.
 
 Se APAGA, no se elimina: el tramo del vector de características final que
 aportaba esa rama se reemplaza por ceros (antes de normalizar), el resto del
@@ -28,10 +34,6 @@ compilar cada rama por separado. Para deserializarlo hay que reconstruir el
 mismo pset/creator con el que se entrenó esa corrida -- por eso reusa
 strategies.py y primitives.py tal cual los usa experiment.py, no los
 reimplementa.
-
-Casos fuera de alcance (se detectan y se saltan, no se fuerzan): la raíz no
-es Root2/3/4 (p.ej. Root1, que combina dos sub-programas que ya terminan en
-su propio Root -- un árbol dentro de otro).
 
 Uso:
     # una corrida
@@ -65,6 +67,11 @@ import gp_tree             # noqa: E402
 import primitives          # noqa: E402
 import strategies as st    # noqa: E402
 from strongGPDataType import filterData, histdata  # noqa: E402
+
+# Paleta de la presentacion (misma que el grafico de composicion por familia
+# de operadores): A en rosa, B en azul.
+COLORES_ESTRATEGIA = {"A": "#ba9d9a", "B": "#7489b6"}
+COLOR_DEFECTO = "#cccccc"
 
 # Igual que experiment.py: las clases de DEAP se crean UNA vez por proceso,
 # antes de deserializar cualquier hof.pickle (si no existen, pickle.load
@@ -110,20 +117,45 @@ def pset_toolbox_de(estrategia):
     return pset, toolbox
 
 
-def ramas_del_arbol(individuo):
-    """Slices (en la lista prefija del individuo) de cada argumento directo
-    del Root que está en la raíz. None si la raíz no es Root2/3/4."""
-    raiz = individuo[0]
-    nombre = getattr(raiz, "name", "")
-    if not nombre.startswith("Root") or nombre == "Root1" or raiz.arity < 2:
-        return None
+def ramas_del_arbol(individuo, inicio=0):
+    """Slices (en la lista prefija del individuo) de cada rama REAL: un
+    argumento directo de un Root2/3/4, que es el único que procesa imágenes
+    (poolingType) de verdad -- lo que en el paper es una cadena completa de
+    convolución/pooling antes de la capa de concatenación.
 
-    ramas, inicio = [], 1
-    for _ in range(raiz.arity):
-        fin = individuo.searchSubtree(inicio).stop
-        ramas.append(slice(inicio, fin))
-        inicio = fin
-    return ramas
+    Si el nodo en `inicio` es Root1 (combina dos sub-programas que YA son
+    histdata, no imágenes), no lo tratamos como "una rama": recursamos
+    dentro de cada uno de sus dos hijos, porque ahí puede haber otro Root1
+    anidado, o ya el Root2/3/4 real con sus ramas. O sea Root1 casi nunca
+    significa "menos ramas" -- normalmente significa "dos sub-programas
+    completos pegados", cada uno con las suyas.
+
+    None solo si la raíz (o alguna de estas recursiones) no termina siendo
+    ningún Root -- no debería pasar con un pset válido, pero por si acaso
+    no se fuerza nada."""
+    nodo = individuo[inicio]
+    nombre = getattr(nodo, "name", "")
+
+    if nombre == "Root1":
+        ramas, pos = [], inicio + 1
+        for _ in range(nodo.arity):
+            fin = individuo.searchSubtree(pos).stop
+            sub_ramas = ramas_del_arbol(individuo, pos)
+            if sub_ramas is None:
+                return None
+            ramas.extend(sub_ramas)
+            pos = fin
+        return ramas
+
+    if nombre.startswith("Root") and nodo.arity >= 2:
+        ramas, pos = [], inicio + 1
+        for _ in range(nodo.arity):
+            fin = individuo.searchSubtree(pos).stop
+            ramas.append(slice(pos, fin))
+            pos = fin
+        return ramas
+
+    return None
 
 
 def analizar_corrida(run_dir):
@@ -144,7 +176,7 @@ def analizar_corrida(run_dir):
 
     ramas = ramas_del_arbol(individuo)
     if ramas is None:
-        print(f"[{run_dir}] raíz = {individuo[0].name}, no es Root2/3/4 -> se omite.")
+        print(f"[{run_dir}] raíz = {individuo[0].name}, estructura no reconocida -> se omite.")
         return None
 
     x_train, y_train, x_test, y_test = datasets.load(dataset)
@@ -225,8 +257,11 @@ def main():
     ap.add_argument("-d", "--dataset", default="FEI_1")
     ap.add_argument("--seeds", default="1-30")
     ap.add_argument("--plot", action="store_true")
-    ap.add_argument("--out", default=os.path.join(ROOT, "results", "branch_importance.csv"))
+    ap.add_argument("--out", default=None,
+                    help="ruta del CSV (por defecto results/branch_importance_<dataset>.csv)")
     args = ap.parse_args()
+    if args.out is None:
+        args.out = os.path.join(ROOT, "results", f"branch_importance_{args.dataset}.csv")
 
     if not args.sweep:
         if not args.run_dir:
@@ -289,12 +324,16 @@ def main():
         fig, axes = plt.subplots(1, 3, figsize=(13, 4.5), sharey=True)
         for ax, metrica in zip(axes, ("min_acc", "mean_acc", "max_acc")):
             datos = [df[df.strategy == e][metrica].values for e in estrategias]
-            ax.boxplot(datos, labels=estrategias)
+            caja = ax.boxplot(datos, tick_labels=estrategias, patch_artist=True)
+            for parche, estrategia in zip(caja["boxes"], estrategias):
+                parche.set_facecolor(COLORES_ESTRATEGIA.get(estrategia, COLOR_DEFECTO))
+            for mediana in caja["medians"]:
+                mediana.set_color("black")
             ax.set_title(metrica)
             ax.set_ylabel("accuracy tras apagar rama (%)")
         fig.suptitle(f"Robustez de ramas por estrategia -- {args.dataset}")
         plt.tight_layout()
-        destino = os.path.join(ROOT, "results", "branch_importance.png")
+        destino = os.path.join(ROOT, "results", f"branch_importance_{args.dataset}.png")
         plt.savefig(destino, dpi=200)
         print(f"\nFigura en {destino}")
 

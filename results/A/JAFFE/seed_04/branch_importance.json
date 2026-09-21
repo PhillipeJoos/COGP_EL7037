@@ -1,0 +1,16 @@
+{
+  "strategy": "A",
+  "dataset": "JAFFE",
+  "seed": 4,
+  "n_branches": 3,
+  "baseline_acc": 89.04,
+  "metrics_test_acc": 89.04,
+  "branch_accs": [
+    15.07,
+    15.07,
+    65.75
+  ],
+  "min_acc": 15.07,
+  "max_acc": 65.75,
+  "mean_acc": 31.96
+}

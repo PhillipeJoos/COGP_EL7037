@@ -1,0 +1,17 @@
+{
+  "strategy": "A",
+  "dataset": "FEI_1",
+  "seed": 2,
+  "n_branches": 4,
+  "baseline_acc": 96.0,
+  "metrics_test_acc": 96.0,
+  "branch_accs": [
+    58.0,
+    92.0,
+    96.0,
+    72.0
+  ],
+  "min_acc": 58.0,
+  "max_acc": 96.0,
+  "mean_acc": 79.5
+}

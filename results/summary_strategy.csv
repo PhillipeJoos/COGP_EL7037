@@ -1,3 +1,4 @@
 strategy,dataset,n_runs,test_mean,test_std,test_max,train_mean,size_mean,depth_mean,feats_mean,time_mean_s
 A,FEI_1,7,94.0,2.582,98.0,96.857,35.286,6.286,841.429,981.859
+A,JAFFE,7,90.997,1.743,93.15,84.59,55.857,6.714,758.857,3852.782
 B,FEI_1,7,93.429,0.976,94.0,98.191,34.429,7.429,1097.429,1121.485
