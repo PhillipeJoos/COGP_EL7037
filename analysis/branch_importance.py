@@ -66,11 +66,11 @@ import functionSet as fs  # noqa: E402
 import gp_tree             # noqa: E402
 import primitives          # noqa: E402
 import strategies as st    # noqa: E402
-from strongGPDataType import filterData, histdata  # noqa: E402
+from strongGPDataType import filterData, histdata, rawImage  # noqa: E402
 
 # Paleta de la presentacion (misma que el grafico de composicion por familia
 # de operadores): A en rosa, B en azul.
-COLORES_ESTRATEGIA = {"A": "#ba9d9a", "B": "#7489b6"}
+COLORES_ESTRATEGIA = {"A": "#ba9d9a", "B": "#7489b6", "B1": "#4CAF50"}
 COLOR_DEFECTO = "#cccccc"
 
 # Igual que experiment.py: las clases de DEAP se crean UNA vez por proceso,
@@ -103,15 +103,25 @@ def pset_toolbox_de(estrategia):
     if problemas:
         raise SystemExit(f"pset inválido para estrategia '{estrategia}': {problemas}")
 
-    pset = gp_tree.PrimitiveSetTyped("MAIN", [filterData], histdata, prefix="Image")
+    # Mismo criterio que experiment.py: B1 usa un 2º argumento 'raw'.
+    raw_input = primitives.uses_raw_input(prims)
+    in_types = [filterData, rawImage] if raw_input else [filterData]
+    pset = gp_tree.PrimitiveSetTyped("MAIN", in_types, histdata, prefix="Image")
     for p in prims:
         pset.addPrimitive(p.func, list(p.in_types), p.out_type, name=p.name)
-    pset.renameArguments(ARG0="grey")
+    if raw_input:
+        pset.renameArguments(ARG0="grey", ARG1="raw")
+    else:
+        pset.renameArguments(ARG0="grey")
     for e in ephs:
         pset.addEphemeralConstant(e.name, e.gen, e.ret_type)
 
+    def compile_individual(expr):
+        func = gp.compile(expr, pset)
+        return (lambda img: func(img, img)) if raw_input else func
+
     toolbox = base.Toolbox()
-    toolbox.register("compile", gp.compile, pset=pset)
+    toolbox.register("compile", compile_individual)
 
     _PSET_CACHE[estrategia] = (pset, toolbox)
     return pset, toolbox

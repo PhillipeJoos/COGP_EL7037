@@ -19,3 +19,10 @@ class histdata:
 class filterData:
     def __init__(ndarray):
         pass
+
+class rawImage:
+    """Imagen de entrada SIN procesar. Solo la produce el argumento 'raw'
+    del árbol, así que cualquier primitiva que pida rawImage queda
+    obligada a estar en la primera capa (pegada a la imagen)."""
+    def __init__(ndarray):
+        pass

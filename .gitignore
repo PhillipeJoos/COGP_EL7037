@@ -15,3 +15,9 @@ __pycache__/
 # filesystem case-sensitive (Linux/Mac); en Windows es la misma carpeta.
 data/jaffe/
 data/JAFFE/
+data/JAFFE_SI/
+data/jaffe_si/
+results_smoke/
+# Estado para reanudar corridas (pesado, local)
+checkpoint.pickle
+*.pickle.tmp

@@ -50,6 +50,7 @@ FAMILIA_DE = {
     "SobelFilter": "edge", "SobelFilterF": "edge", "LaplaceFilter": "edge",
     "LaplaceFilterF": "edge", "PrewittFilter": "edge", "PrewittFilterF": "edge",
     "DiagonalFilter": "edge", "DiagonalFilterF": "edge",
+    "SobelIn": "edge", "LaplaceIn": "edge", "PrewittIn": "edge", "DiagonalIn": "edge",
     "Gauss1": "texture", "Gauss1F": "texture", "Gauss2": "texture", "Gauss2F": "texture",
     "Median3": "texture", "Median3F": "texture", "Gabor": "texture", "GaborF": "texture",
     "LBP": "texture", "LBPF": "texture", "LocalVar": "texture", "LocalVarF": "texture",

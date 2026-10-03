@@ -83,7 +83,8 @@ def varAndp(population, toolbox, cxpb, mutpb):
 
 
 def eaSimple(randomseed, population, toolbox, cxpb, mutpb, elitpb, ngen , stats=None,
-             halloffame=None, verbose=__debug__):
+             halloffame=None, verbose=__debug__, start_gen=1, logbook=None,
+             hof_store=None, checkpoint=None):
     """This algorithm reproduce the simplest evolutionary algorithm as
     presented in chapter 7 of [Back2000]_.
 
@@ -128,7 +129,22 @@ def eaSimple(randomseed, population, toolbox, cxpb, mutpb, elitpb, ngen , stats=
 
     .. [Back2000] Back, Fogel and Michalewicz, "Evolutionary Computation 1 :
        Basic Algorithms and Operators", 2000.
+
+    Reanudación (agregado para el proyecto):
+      - checkpoint: función checkpoint(gen, population, halloffame, hof_store,
+        logbook) que se llama al terminar cada generación (y la gen 0). La
+        usa experiment.py para guardar el estado en disco.
+      - start_gen, logbook, hof_store: para continuar una corrida guardada.
+        Si logbook viene dado, se asume que la población ya está evaluada y
+        se salta la evaluación inicial.
     """
+    if logbook is not None:
+        # --- reanudando: población ya evaluada, todo viene del checkpoint ---
+        if hof_store is None:
+            raise ValueError("Para reanudar hay que pasar también hof_store")
+        return _loop(population, toolbox, cxpb, mutpb, elitpb, ngen, stats,
+                     halloffame, verbose, start_gen, logbook, hof_store, checkpoint)
+
     logbook = tools.Logbook()
     logbook.header = ['gen', 'nevals'] + (stats.fields if stats else [])
     # Evaluate the individuals with an invalid fitness
@@ -148,8 +164,18 @@ def eaSimple(randomseed, population, toolbox, cxpb, mutpb, elitpb, ngen , stats=
     logbook.record(gen=0, nevals=len(population), **record)
     if verbose:
         logging.info(logbook.stream)
+    if checkpoint is not None:
+        checkpoint(0, population, halloffame, hof_store, logbook)
 
-    for gen in range(1, ngen + 1):
+    return _loop(population, toolbox, cxpb, mutpb, elitpb, ngen, stats,
+                 halloffame, verbose, 1, logbook, hof_store, checkpoint)
+
+
+def _loop(population, toolbox, cxpb, mutpb, elitpb, ngen, stats, halloffame,
+          verbose, start_gen, logbook, hof_store, checkpoint):
+    """Bucle generacional de eaSimple (sin cambios respecto al original,
+    salvo el rango de generaciones y la llamada a checkpoint)."""
+    for gen in range(start_gen, ngen + 1):
         #Select the next generation individuals by elitism
         elitismNum=int(elitpb * len(population))
         population_for_eli=[toolbox.clone(ind) for ind in population]
@@ -192,4 +218,6 @@ def eaSimple(randomseed, population, toolbox, cxpb, mutpb, elitpb, ngen , stats=
         #print(record)
         if verbose:
             logging.info(logbook.stream)
+        if checkpoint is not None:
+            checkpoint(gen, population, halloffame, hof_store, logbook)
     return population, logbook

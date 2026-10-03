@@ -23,6 +23,7 @@ arrastra al resto del barrido.
 
 import argparse
 import itertools
+import json
 import os
 import subprocess
 import sys
@@ -54,7 +55,10 @@ def main():
     ap.add_argument("--seeds", default="1-30")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--population", type=int, default=500)
-    ap.add_argument("--generations", type=int, default=50)
+    ap.add_argument("--generations", type=int, default=35,
+                    help="35 por defecto (análisis de convergencia del Avance 2). "
+                         "Para extender una corrida ya hecha a 50, relanzarla con "
+                         "--generations 50: continúa desde su checkpoint.")
     ap.add_argument("--backend", choices=["multiprocessing", "serial", "scoop"],
                     default="multiprocessing",
                     help="multiprocessing (por defecto, anda en Windows), "
@@ -62,8 +66,12 @@ def main():
     ap.add_argument("--no-scoop", action="store_true",
                     help="alias de --backend serial")
     ap.add_argument("--force", action="store_true",
-                    help="rehace corridas ya completadas")
+                    help="rehace corridas ya completadas DESDE CERO (ignora checkpoints)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--out-root", default=os.path.join(ROOT, "results"),
+                    help="Carpeta raíz de salida. Para pruebas rápidas usa otra "
+                         "(p.ej. results_smoke) y así nunca se mezclan con los "
+                         "resultados reales.")
     args = ap.parse_args()
     if args.no_scoop:
         args.backend = "serial"
@@ -86,10 +94,31 @@ def main():
 
     hechas, saltadas, fallidas = 0, 0, []
     for estrategia, dataset, seed in combos:
-        out = os.path.join(ROOT, "results", estrategia, dataset, f"seed_{seed:02d}")
-        if os.path.exists(os.path.join(out, "metrics.json")) and not args.force:
-            saltadas += 1
-            continue
+        out = os.path.join(args.out_root, estrategia, dataset, f"seed_{seed:02d}")
+        metrics_path = os.path.join(out, "metrics.json")
+        if os.path.exists(metrics_path) and not args.force:
+            # Solo se salta si la corrida guardada usó la MISMA configuración.
+            # (Así se coló la semilla 1: era la prueba de 50 ind. x 5 gen. y
+            # el barrido real la saltaba por tener metrics.json.)
+            with open(metrics_path, encoding="utf-8") as f:
+                m = json.load(f)
+            pop_g, gen_g = m.get("population"), m.get("generations")
+            etiqueta = f"{estrategia}/{dataset}/seed_{seed:02d}"
+            if pop_g == args.population and gen_g == args.generations:
+                saltadas += 1
+                continue
+            if pop_g == args.population and gen_g > args.generations:
+                # Nunca recortar: p.ej. A y B del Avance 2 tienen 50 gen.
+                print(f"   {etiqueta}: ya tiene {gen_g} gen (> {args.generations}), "
+                      f"se deja como está")
+                saltadas += 1
+                continue
+            if pop_g == args.population:
+                print(f"   {etiqueta}: tiene {gen_g} gen, se extiende a {args.generations} "
+                      f"(desde el checkpoint si existe)")
+            else:
+                print(f"   {etiqueta}: guardada con pop={pop_g} gen={gen_g}, "
+                      f"se rehace con pop={args.population} gen={args.generations}")
 
         env = dict(os.environ)
         env.update({
@@ -101,6 +130,11 @@ def main():
             "COGP_OUT_DIR": out,
             "COGP_BACKEND": args.backend,
             "COGP_WORKERS": str(args.workers),
+            "COGP_FRESH": "1" if args.force else "0",
+            # Sin esto, Python aleatoriza el hash de los strings en cada
+            # proceso y la misma semilla NO reproduce la misma corrida
+            # (lo comprobamos: 3 corridas con seed 1 daban 3 árboles distintos).
+            "PYTHONHASHSEED": env.get("PYTHONHASHSEED", "0"),
             "PYTHONPATH": SRC + os.pathsep + env.get("PYTHONPATH", ""),
         })
 

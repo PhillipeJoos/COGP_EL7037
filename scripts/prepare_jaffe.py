@@ -65,13 +65,13 @@ def cargar_imagenes(raw_dir):
     if not archivos:
         raise SystemExit(f"No encontré archivos .tiff en {raw_dir}")
 
-    X, y, descartados = [], [], []
+    X, y, posers, descartados = [], [], [], []
     for nombre in archivos:
         m = PATRON_NOMBRE.match(nombre)
         if not m:
             descartados.append(nombre)
             continue
-        _poser, expr, _pose, _seq = m.groups()
+        poser, expr, _pose, _seq = m.groups()
         expr = expr.upper()
         if expr not in CODIGO_A_LABEL:
             descartados.append(nombre)
@@ -81,6 +81,7 @@ def cargar_imagenes(raw_dir):
         img = img.resize(IMAGE_SIZE, Image.LANCZOS)
         X.append(np.asarray(img, dtype=np.float64))
         y.append(CODIGO_A_LABEL[expr])
+        posers.append(poser.upper())
 
     if descartados:
         preview = descartados[:5]
@@ -88,12 +89,35 @@ def cargar_imagenes(raw_dir):
         print(f"Aviso: {len(descartados)} archivo(s) no calzan con el patrón esperado "
               f"y se ignoraron: {preview}{extra}")
 
-    return np.stack(X), np.asarray(y)
+    # posers = identidad de la persona (KA, KL, ...). No entra al modelo; se
+    # guarda para poder (1) diagnosticar fuga por identidad y (2) armar un
+    # split "independiente del sujeto" (--por-persona).
+    return np.stack(X), np.asarray(y), np.asarray(posers)
 
 
-def escribir_properties(carpeta, y_train, y_test):
+def guardar_grupos(nombre_ds, g_train, g_test):
+    """Guarda la persona de cada imagen junto a los .npy (no lo usa el GP)."""
+    carpeta = datasets.path_of(nombre_ds)
+    prefix = datasets.DATASETS[nombre_ds]["prefix"]
+    np.save(os.path.join(carpeta, f"{prefix}_train_groups.npy"), g_train)
+    np.save(os.path.join(carpeta, f"{prefix}_test_groups.npy"), g_test)
+
+
+def split_por_persona(X, y, posers, n_test_posers, seed):
+    """Split independiente del sujeto: n_test_posers personas completas van a
+    test y el resto a train. Ninguna persona aparece a ambos lados."""
+    rng = np.random.RandomState(seed)
+    personas = np.unique(posers)
+    test_p = rng.choice(personas, size=n_test_posers, replace=False)
+    es_test = np.isin(posers, test_p)
+    print(f"Personas en test: {sorted(test_p.tolist())}")
+    return (X[~es_test], X[es_test], y[~es_test], y[es_test],
+            posers[~es_test], posers[es_test])
+
+
+def escribir_properties(carpeta, y_train, y_test, nombre_archivo="jaffe_properties.txt"):
     """Mismo formato que f1_properties.txt, para que quede documentado el mapeo de clases."""
-    ruta = os.path.join(carpeta, "jaffe_properties.txt")
+    ruta = os.path.join(carpeta, nombre_archivo)
     with open(ruta, "w") as f:
         f.write(f"Number of Classes {N_CLASSES}\n")
         for codigo, label in CODIGO_A_LABEL.items():
@@ -114,9 +138,16 @@ def main():
     ap.add_argument("--train-size", type=float, default=140 / TOTAL_JAFFE,
                      help="Fracción para el set de entrenamiento. Por defecto 140/213, "
                           "la misma proporción de Bi et al. 2019 (Table III)")
+    ap.add_argument("--por-persona", action="store_true",
+                    help="Split independiente del sujeto: personas completas a test. "
+                         "Se guarda como dataset aparte (JAFFE_SI) y NO toca el split "
+                         "actual de JAFFE.")
+    ap.add_argument("--n-test-posers", type=int, default=3,
+                    help="Con --por-persona: cuántas de las 10 personas van a test "
+                         "(3 -> ~30%% de las imágenes, parecido a 73/213)")
     args = ap.parse_args()
 
-    X, y = cargar_imagenes(args.raw_dir)
+    X, y, posers = cargar_imagenes(args.raw_dir)
     if len(y) != TOTAL_JAFFE:
         print(f"Aviso: encontré {len(y)} imágenes; el JAFFE completo tiene {TOTAL_JAFFE}. "
               f"Sigo con las que hay, revisa si falta algo en {args.raw_dir} si te importa "
@@ -125,13 +156,26 @@ def main():
     print("Imágenes por clase (0=NE 1=HA 2=SA 3=SU 4=AN 5=DI 6=FE):",
           dict(sorted(Counter(int(v) for v in y).items())))
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, train_size=args.train_size, stratify=y, random_state=args.seed,
-    )
+    if args.por_persona:
+        nombre_ds = "JAFFE_SI"
+        X_train, X_test, y_train, y_test, g_train, g_test = split_por_persona(
+            X, y, posers, args.n_test_posers, args.seed)
+    else:
+        nombre_ds = "JAFFE"
+        # Split del paper (aleatorio estratificado, dependiente del sujeto).
+        # Se divide también el vector de personas con el MISMO split, así que
+        # X/y quedan idénticos a los que ya tenían.
+        X_train, X_test, y_train, y_test, g_train, g_test = train_test_split(
+            X, y, posers, train_size=args.train_size, stratify=y,
+            random_state=args.seed,
+        )
 
-    datasets.prepare_dataset("JAFFE", X_train, y_train, split="train")
-    datasets.prepare_dataset("JAFFE", X_test, y_test, split="test")
-    escribir_properties(datasets.path_of("JAFFE"), y_train, y_test)
+    datasets.prepare_dataset(nombre_ds, X_train, y_train, split="train")
+    datasets.prepare_dataset(nombre_ds, X_test, y_test, split="test")
+    guardar_grupos(nombre_ds, g_train, g_test)
+    escribir_properties(datasets.path_of(nombre_ds), y_train, y_test,
+                        nombre_archivo=f"{datasets.DATASETS[nombre_ds]['prefix']}_properties.txt")
+    print(f"Guardado como dataset '{nombre_ds}'")
 
     print(f"train={X_train.shape} test={X_test.shape}")
     print("Verifica con:\n"

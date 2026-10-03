@@ -26,6 +26,8 @@ DATASETS = {
     "FEI_1": {"prefix": "f1", "n_classes": 2, "image_size": (60, 40)},
     "FEI_2": {"prefix": "f2", "n_classes": 2, "image_size": (60, 40)},
     "JAFFE": {"prefix": "jaffe", "n_classes": 7, "image_size": (32, 32)},
+    # JAFFE con split independiente del sujeto (scripts/prepare_jaffe.py --por-persona)
+    "JAFFE_SI": {"prefix": "jaffe_si", "n_classes": 7, "image_size": (32, 32)},
     "ORL": {"prefix": "orl", "n_classes": 40, "image_size": (50, 55)},
     "KTH": {"prefix": "kth", "n_classes": 10, "image_size": (50, 50)},
     "VGDB": {"prefix": "vgdb", "n_classes": 2, "image_size": (50, 50)},

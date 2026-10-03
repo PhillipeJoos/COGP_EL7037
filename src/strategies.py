@@ -18,17 +18,23 @@ Notas de diseño:
 STRATEGIES = {
     "A": {
         "label": "Completa (COGP original)",
-        "exclude_tags": ["edge", "texture"],
+        "exclude_tags": ["edge", "edge_in", "texture"],
         "description": "Conjunto de funciones del paper de Bi et al. (2019). Baseline del método de referencia.",
     },
     "B": {
         "label": "Orientada a bordes",
-        "exclude_tags": ["texture"],
+        "exclude_tags": ["edge_in", "texture"],
         "description": "Conjunto completo + operadores de borde (Sobel, Laplace, Prewitt, Diagonal).",
+    },
+    "B1": {
+        "label": "Bordes en primera capa",
+        "exclude_tags": ["edge", "texture"],
+        "description": "Igual que B, pero los 4 filtros de borde solo pueden aplicarse "
+                       "directamente sobre la imagen de entrada (STGP: rawImage -> filterData).",
     },
     "C": {
         "label": "Orientada a textura",
-        "exclude_tags": ["edge"],
+        "exclude_tags": ["edge", "edge_in"],
         "description": "Conjunto completo + operadores de textura (Gauss, mediana, Gabor, LBP, varianza local).",
     },
     "D": {

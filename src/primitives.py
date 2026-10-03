@@ -12,7 +12,9 @@ Tags disponibles:
     conv        -> convolución con filtro evolucionado
     agg         -> Add / Sub ponderados
     rescale     -> Abs / Sqrt / ReLU
-    edge        -> Sobel, Laplace, Prewitt, Diagonal
+    edge        -> Sobel, Laplace, Prewitt, Diagonal (en cualquier capa)
+    edge_in     -> los mismos 4 filtros, pero SOLO sobre la imagen de entrada
+                   (tipo rawImage -> filterData). Estrategia B1.
     texture     -> Gauss, mediana, Gabor, LBP, varianza local
     core        -> mínimo indispensable para que el pset sea válido
 """
@@ -24,7 +26,7 @@ import numpy as np
 
 import functionSet as fs
 import functionSet_extra as fx
-from strongGPDataType import ndarray, kernelSize, histdata, filterData, poolingType
+from strongGPDataType import ndarray, kernelSize, histdata, filterData, poolingType, rawImage
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,17 @@ CATALOG = [
     *_unary_both("PrewittFilter", fs.prewitt_filter, "edge"),
     *_unary_both("DiagonalFilter", fs.diagonal_filter, "edge"),
 
+    # --- bordes restringidos a la primera capa (Estrategia B1) -------------
+    # Entrada rawImage: el único nodo que produce ese tipo es el argumento
+    # 'raw' (la imagen original), así que estos filtros NO pueden aplicarse
+    # sobre la salida de un Conv, un MaxP, etc. Su salida es filterData, de
+    # modo que después sí pueden seguir Conv, Abs, MaxP... como cualquier
+    # imagen.
+    _P("SobelIn", fs.sobel_filter, [rawImage], filterData, "edge_in"),
+    _P("LaplaceIn", fs.laplacian_filter, [rawImage], filterData, "edge_in"),
+    _P("PrewittIn", fs.prewitt_filter, [rawImage], filterData, "edge_in"),
+    _P("DiagonalIn", fs.diagonal_filter, [rawImage], filterData, "edge_in"),
+
     # --- textura ----------------------------------------------------------
     *_unary_both("Gauss1", fx.gaussian1, "texture"),
     *_unary_both("Gauss2", fx.gaussian2, "texture"),
@@ -117,6 +130,25 @@ EPHEMERALS = [
 ]
 
 BY_NAME = {p.name: p for p in CATALOG}
+
+
+def uses_raw_input(prims):
+    """True si alguna primitiva pide la imagen cruda (tipo rawImage). En ese
+    caso el pset necesita un segundo argumento 'raw' (ver experiment.py)."""
+    return any(rawImage in p.in_types for p in prims)
+
+
+def family_of(name):
+    """Familia de un operador según sus tags ('edge_in' cuenta como 'edge')."""
+    p = BY_NAME.get(name)
+    if p is None:
+        return None
+    for fam in ("root", "pool", "conv", "agg", "rescale", "edge", "texture"):
+        if fam in p.tags:
+            return fam
+    if "edge_in" in p.tags:
+        return "edge"
+    return None
 EPH_BY_NAME = {e.name: e for e in EPHEMERALS}
 
 
@@ -152,6 +184,8 @@ def validate(prims, ephemerals):
     el conjunto para la Estrategia D.
     """
     producible = {filterData}                       # ARG0 = imagen de entrada
+    if uses_raw_input(prims):
+        producible.add(rawImage)                    # ARG1 = imagen cruda (B1)
     producible |= {e.ret_type for e in ephemerals}
 
     changed = True
