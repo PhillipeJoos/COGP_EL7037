@@ -44,9 +44,8 @@ FAMILIAS = {
     "edge": ["SobelFilter", "SobelFilterF", "LaplaceFilter", "LaplaceFilterF",
              "PrewittFilter", "PrewittFilterF", "DiagonalFilter", "DiagonalFilterF",
              "SobelIn", "LaplaceIn", "PrewittIn", "DiagonalIn"],
-    "texture": ["Gauss1", "Gauss1F", "Gauss2", "Gauss2F", "Median3", "Median3F",
-                "Gabor", "GaborF", "LBP", "LBPF", "LocalVar", "LocalVarF",
-                "GradMag", "GradMagF"],
+    "texture": ["LBP", "LBPF", "DoG", "DoGF", "LocalVar", "LocalVarF", "Gabor", "GaborF",
+                "LBPIn", "DoGIn", "LocalVarIn", "GaborIn"],
 }
 FAMILIA_DE = {n: f for f, ns in FAMILIAS.items() for n in ns}
 

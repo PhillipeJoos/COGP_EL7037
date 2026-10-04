@@ -60,6 +60,58 @@ el enunciado: múltiples ejecuciones independientes). Para una sola:
 `run.py` salta las corridas que ya tienen `metrics.json`, así que si se corta
 el barrido basta con volver a lanzar el mismo comando.
 
+## Correr en otro PC
+
+```powershell
+git pull                                   # rama rebuild
+pip install -r requirements.txt            # Python 3.12
+python run.py -s C C1 -d FEI_1 --seeds 1 --population 50 --generations 5 --out-root results_smoke   # prueba, ~1 min
+```
+
+Barrido de C y C1 en FEI_1 (PowerShell; `--workers` = núcleos físicos del PC):
+
+```powershell
+$env:OMP_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1
+python run.py -s C C1 -d FEI_1 --seeds "1-5,7,13" --workers 6
+```
+
+- Las tres variables dejan un hilo de álgebra lineal por proceso; el
+  paralelismo lo da `--workers`. No quitarlas.
+- Si se corta, relanzar el mismo comando: salta las corridas con
+  `metrics.json` y continúa la que quedó a medias desde su `checkpoint.pickle`.
+- Las corridas de distintos PC se juntan copiando
+  `results/<estrategia>/<dataset>/seed_XX/`, siempre que todos usen el mismo
+  commit y las versiones de `requirements.txt`.
+
+JAFFE no está en el repo (la licencia prohíbe redistribuirlo). En cada PC:
+copiar los 213 `.tiff` a `data/JAFFE/` y generar los `.npy`:
+
+```powershell
+python scripts/prepare_jaffe.py                                         # JAFFE, 140/73
+python scripts/prepare_jaffe.py --por-persona --seed 1 --n-test-posers 3   # JAFFE_SI, 149/64
+python scripts/diagnose_split.py        # debe dar SVM píxeles 93.15% y 85.53 ± 4.78%
+Get-FileHash data\JAFFE\*.npy | Format-Table Hash, Path
+```
+
+Los hashes deben empezar con `8EFF1360CEB050AE` (`jaffe_train_data.npy`),
+`F6E94B847033FE75` (`jaffe_train_label.npy`), `6AA6D8C375537789`
+(`jaffe_test_data.npy`) y `E1C32C915DDD4767` (`jaffe_test_label.npy`). Si no
+coinciden, las corridas de ese PC no son pareadas con las de A.
+
+## Estrategias
+
+| | Primitivas | Descripción |
+|---|---|---|
+| A | 19 | Conjunto original de COGP |
+| B | 27 | A + bordes (Sobel, Laplace, Prewitt, Diagonal) en cualquier capa |
+| B1 | 23 | A + los 4 bordes solo sobre la imagen de entrada |
+| C | 27 | A + textura (LBP, DoG, Gabor, LocalVar) en cualquier capa |
+| C1 | 23 | A + los 4 de textura solo sobre la imagen de entrada |
+| D | 5 | Solo Root2-4, MaxP, Conv |
+
+`Gabor` evoluciona su orientación (0, 45, 90, 135°) y el lado de su kernel
+(5, 7, 9); `LocalVar`, el lado de su ventana (5, 7, 9).
+
 ## Agregar una estrategia
 
 Editar `src/strategies.py`:

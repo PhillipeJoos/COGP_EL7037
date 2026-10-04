@@ -1,0 +1,11 @@
+# Versiones con que se corrieron C/C1 (Python 3.12). Usar las mismas en cada
+# PC: Pillow y scikit-learn determinan los .npy de JAFFE y el fitness.
+deap==1.4.4
+numpy==2.2.6
+scipy==1.14.1
+scikit-learn==1.5.2
+scikit-image==0.25.2
+pillow==11.3.0
+pandas==2.3.2
+matplotlib==3.10.6
+networkx==3.5
