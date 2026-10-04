@@ -4,7 +4,7 @@
   "dataset": "FEI_1",
   "seed": 3,
   "population": 500,
-  "generations": 35,
+  "generations": 50,
   "n_primitives": 23,
   "primitives": [
     "Root1",
@@ -34,11 +34,11 @@
   "train_fitness": 98.0,
   "test_accuracy": 98.0,
   "n_features": 600,
-  "train_time_s": 306.3596303000086,
-  "resumed_from_gen": null,
+  "train_time_s": 368.4835381999874,
+  "resumed_from_gen": 35,
   "backend": "multiprocessing",
   "workers": 8,
-  "test_time_s": 0.22709580000082497,
+  "test_time_s": 0.22658590000355616,
   "best_tree": {
     "size": 26,
     "depth": 6,
