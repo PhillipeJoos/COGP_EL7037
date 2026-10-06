@@ -34,19 +34,11 @@
   "train_fitness": 96.0,
   "test_accuracy": 90.0,
   "n_features": 750,
-<<<<<<< HEAD
   "train_time_s": 813.8415104999585,
   "resumed_from_gen": 35,
   "backend": "multiprocessing",
   "workers": 7,
   "test_time_s": 0.2274303999984113,
-=======
-  "train_time_s": 832.1215462000109,
-  "resumed_from_gen": null,
-  "backend": "multiprocessing",
-  "workers": 8,
-  "test_time_s": 0.19630949999555014,
->>>>>>> e7c46ad2c1b77be37e82aebeb704ed05ccde681f
   "best_tree": {
     "size": 31,
     "depth": 8,

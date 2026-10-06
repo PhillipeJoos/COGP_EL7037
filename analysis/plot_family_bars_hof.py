@@ -37,14 +37,9 @@ import seaborn as sns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(ROOT, "results")
 
-<<<<<<< HEAD
-COLORS_STRATEGY = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A", "D": "#A0459C"}
-COLORS_DATASET = {"FEI_1": "#3B6E8F", "JAFFE": "#D08A2E"}
-=======
-COLORS_STRATEGY = {"A": "#3B6E8F", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
+COLORS_STRATEGY = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
                    "C1": "#2E8B8B", "D": "#A0459C"}
 COLORS_DATASET = {"FEI_1": "#3B6E8F", "JAFFE": "#D08A2E", "JAFFE_SI": "#7E57C2"}
->>>>>>> e7c46ad2c1b77be37e82aebeb704ed05ccde681f
 COLOR_DEFECTO = "#999999"
 
 # Orden fijo de familias para que el eje x sea consistente
