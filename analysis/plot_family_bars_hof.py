@@ -37,7 +37,7 @@ import seaborn as sns
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(ROOT, "results")
 
-COLORS_STRATEGY = {"A": "#3B6E8F", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A", "D": "#A0459C"}
+COLORS_STRATEGY = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A", "D": "#A0459C"}
 COLORS_DATASET = {"FEI_1": "#3B6E8F", "JAFFE": "#D08A2E"}
 COLOR_DEFECTO = "#999999"
 
