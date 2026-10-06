@@ -89,7 +89,7 @@ prims = primitives.select(
     include=spec.get("include"),
     exclude=spec.get("exclude"),
 )
-ephs = [e for e in primitives.EPHEMERALS]
+ephs = primitives.ephemerals_for(prims)
 
 problemas = primitives.validate(prims, ephs)
 if problemas:

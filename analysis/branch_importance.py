@@ -98,7 +98,7 @@ def pset_toolbox_de(estrategia):
         include_tags=spec.get("include_tags"), exclude_tags=spec.get("exclude_tags"),
         include=spec.get("include"), exclude=spec.get("exclude"),
     )
-    ephs = list(primitives.EPHEMERALS)
+    ephs = primitives.ephemerals_for(prims)
     problemas = primitives.validate(prims, ephs)
     if problemas:
         raise SystemExit(f"pset inválido para estrategia '{estrategia}': {problemas}")

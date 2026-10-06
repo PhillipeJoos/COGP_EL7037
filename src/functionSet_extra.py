@@ -10,12 +10,20 @@ Regla de oro para cualquier operador nuevo:
     silenciosamente por el `except` de evalTrain)
   - sin parámetros libres, o con parámetros fijos: si quieres que el
     parámetro evolucione, súbelo a terminal efímero en primitives.py
+
+La Estrategia C usa cuatro: LBP, DoG, Gabor (orientación y tamaño
+evolucionables) y LocalVar (ventana evolucionable, 5/7/9). gaussian1/gaussian2/median3/gradient_magnitude quedaron FUERA
+del catálogo: medidos sobre JAFFE y FEI_1, los tres primeros son casi la
+identidad (correlación 0.86-0.97 con la entrada) y el último es Sobel con
+otro nombre (0.95). Se conservan acá solo como referencia.
 """
+
+import warnings
+from functools import lru_cache
 
 import numpy as np
 from scipy import ndimage
 from skimage.feature import local_binary_pattern
-from skimage.filters import gabor
 
 
 def _clean(x):
@@ -38,23 +46,69 @@ def median3(image):
     return _clean(ndimage.median_filter(np.asarray(image, dtype=np.float64), size=3))
 
 
-def gabor_mag(image):
-    """Magnitud de la respuesta Gabor (frecuencia 0.2, theta 0)."""
-    real, imag = gabor(np.asarray(image, dtype=np.float64), frequency=0.2, theta=0)
-    return _clean(np.hypot(real, imag))
+GABOR_THETAS = (0, 45, 90, 135)   # grados; valores del terminal efímero 'theta'
+
+
+TEX_SIZES = (5, 7, 9)             # lado del kernel/ventana; terminal efímero 'winSize'
+
+
+@lru_cache(maxsize=None)
+def _gabor_kernel(theta_deg, size):
+    """Kernel Gabor complejo en una grilla FIJA de size x size, cacheado.
+
+    La longitud de onda y el sigma escalan con el tamaño (9 -> 4 px y 2 px),
+    así que todas las orientaciones de un mismo tamaño tienen el mismo
+    soporte. Con `skimage.filters.gabor_kernel` el soporte dependía de la
+    orientación (9x9 a 0/90 grados, 7x7 en diagonal) y con sus valores por
+    defecto el kernel era de 19x19 (~3 ms por imagen de 32x32). No se ofrece
+    3x3: ahí no cabe un ciclo y el filtro degenera en un detector de bordes
+    (correlación 0.6-0.85 con Sobel)."""
+    lam, sigma = size / 2.25, size / 4.5
+    r = (size - 1) / 2
+    y, x = np.mgrid[-r:r + 1, -r:r + 1]
+    t = np.deg2rad(theta_deg)
+    xr = x * np.cos(t) + y * np.sin(t)
+    env = np.exp(-(x ** 2 + y ** 2) / (2 * sigma ** 2))
+    k_re = env * np.cos(2 * np.pi * xr / lam)
+    k_im = env * np.sin(2 * np.pi * xr / lam)
+    return k_re - k_re.mean(), k_im      # parte real sin componente continua
+
+
+def gabor_mag(image, theta=0, size=9):
+    """Magnitud de la respuesta Gabor con orientación `theta` (grados) y
+    kernel de `size` x `size`."""
+    img = np.asarray(image, dtype=np.float64)
+    k_re, k_im = _gabor_kernel(int(theta), int(size))
+    re = ndimage.convolve(img, k_re, mode="reflect")
+    im = ndimage.convolve(img, k_im, mode="reflect")
+    return _clean(np.hypot(re, im))
 
 
 def lbp_image(image):
     """Local Binary Pattern uniforme, P=8, R=1. Descriptor clásico de textura."""
     img = np.asarray(image, dtype=np.float64)
-    return _clean(local_binary_pattern(img, P=8, R=1, method="uniform"))
+    with warnings.catch_warnings():
+        # skimage avisa en CADA llamada que la imagen es float; acá es siempre así.
+        warnings.simplefilter("ignore", UserWarning)
+        return _clean(local_binary_pattern(img, P=8, R=1, method="uniform"))
 
 
-def local_variance(image):
-    """Varianza local en ventana 3x3: mide 'rugosidad' de la textura."""
+def dog_abs(image):
+    """|Gauss(sigma=1) - Gauss(sigma=2)|: pasa-banda, responde a detalle de
+    escala media (ni la imagen suavizada ni el borde fino)."""
     img = np.asarray(image, dtype=np.float64)
-    mean = ndimage.uniform_filter(img, size=3)
-    mean_sq = ndimage.uniform_filter(img * img, size=3)
+    return _clean(np.abs(ndimage.gaussian_filter(img, sigma=1) - ndimage.gaussian_filter(img, sigma=2)))
+
+
+def local_variance(image, size=7):
+    """Varianza local en ventana size x size: mide 'rugosidad' de la textura.
+
+    Con ventana 3x3 la salida tenía correlación 0.94 con Sobel (era un
+    detector de bordes), por eso el tamaño parte en 5 (0.82) y llega a 9."""
+    img = np.asarray(image, dtype=np.float64)
+    size = int(size)
+    mean = ndimage.uniform_filter(img, size=size)
+    mean_sq = ndimage.uniform_filter(img * img, size=size)
     return _clean(np.maximum(mean_sq - mean * mean, 0.0))
 
 

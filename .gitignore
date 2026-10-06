@@ -21,3 +21,6 @@ results_smoke/
 # Estado para reanudar corridas (pesado, local)
 checkpoint.pickle
 *.pickle.tmp
+
+# Instrucciones locales para Claude Code (no se versiona)
+CLAUDE.md

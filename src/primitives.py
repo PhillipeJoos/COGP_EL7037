@@ -15,8 +15,10 @@ Tags disponibles:
     edge        -> Sobel, Laplace, Prewitt, Diagonal (en cualquier capa)
     edge_in     -> los mismos 4 filtros, pero SOLO sobre la imagen de entrada
                    (tipo rawImage -> filterData). Estrategia B1.
-    texture     -> Gauss, mediana, Gabor, LBP, varianza local
-    core        -> mínimo indispensable para que el pset sea válido
+    texture     -> LBP, DoG, Gabor (orientación y tamaño evolucionables),
+                   varianza local (ventana evolucionable 5/7/9)
+    texture_in  -> los mismos 4, pero SOLO sobre la imagen de entrada. Estrategia C1.
+    core       -> mínimo indispensable para que el pset sea válido
 """
 
 from dataclasses import dataclass
@@ -26,7 +28,8 @@ import numpy as np
 
 import functionSet as fs
 import functionSet_extra as fx
-from strongGPDataType import ndarray, kernelSize, histdata, filterData, poolingType, rawImage
+from strongGPDataType import (ndarray, kernelSize, histdata, filterData, poolingType,
+                              rawImage, gaborTheta, texSize)
 
 
 @dataclass(frozen=True)
@@ -111,14 +114,23 @@ CATALOG = [
     _P("PrewittIn", fs.prewitt_filter, [rawImage], filterData, "edge_in"),
     _P("DiagonalIn", fs.diagonal_filter, [rawImage], filterData, "edge_in"),
 
-    # --- textura ----------------------------------------------------------
-    *_unary_both("Gauss1", fx.gaussian1, "texture"),
-    *_unary_both("Gauss2", fx.gaussian2, "texture"),
-    *_unary_both("Median3", fx.median3, "texture"),
-    *_unary_both("Gabor", fx.gabor_mag, "texture"),
+    # --- textura (Estrategia C) -------------------------------------------
+    # 4 operadores x 2 niveles = 8 primitivas, igual que 'edge' en B.
+    # Gabor recibe además su orientación (efímero 'theta') y el lado de su
+    # kernel (efímero 'winSize'); LocalVar, el lado de su ventana.
     *_unary_both("LBP", fx.lbp_image, "texture"),
-    *_unary_both("LocalVar", fx.local_variance, "texture"),
-    *_unary_both("GradMag", fx.gradient_magnitude, "texture"),
+    *_unary_both("DoG", fx.dog_abs, "texture"),
+    _P("LocalVar", fx.local_variance, [filterData, texSize], filterData, "texture"),
+    _P("LocalVarF", fx.local_variance, [poolingType, texSize], poolingType, "texture"),
+    _P("Gabor", fx.gabor_mag, [filterData, gaborTheta, texSize], filterData, "texture"),
+    _P("GaborF", fx.gabor_mag, [poolingType, gaborTheta, texSize], poolingType, "texture"),
+
+    # --- textura restringida a la primera capa (Estrategia C1) -------------
+    # Mismo mecanismo que 'edge_in': entrada rawImage.
+    _P("LBPIn", fx.lbp_image, [rawImage], filterData, "texture_in"),
+    _P("DoGIn", fx.dog_abs, [rawImage], filterData, "texture_in"),
+    _P("LocalVarIn", fx.local_variance, [rawImage, texSize], filterData, "texture_in"),
+    _P("GaborIn", fx.gabor_mag, [rawImage, gaborTheta, texSize], filterData, "texture_in"),
 ]
 
 EPHEMERALS = [
@@ -127,9 +139,22 @@ EPHEMERALS = [
     Eph("filters5", lambda: list(fs.random_filters(5)), ndarray, frozenset({"conv"})),
     Eph("filters7", lambda: list(fs.random_filters(7)), ndarray, frozenset({"conv"})),
     Eph("kernelSize", lambda: int(np.random.choice([2, 4])), kernelSize, frozenset({"core"})),
+    Eph("theta", lambda: int(np.random.choice(fx.GABOR_THETAS)), gaborTheta, frozenset({"texture"})),
+    Eph("winSize", lambda: int(np.random.choice(fx.TEX_SIZES)), texSize, frozenset({"texture"})),
 ]
 
 BY_NAME = {p.name: p for p in CATALOG}
+
+
+def ephemerals_for(prims):
+    """Efímeros a registrar en el pset de una estrategia.
+
+    Los de siempre (float, filtros, kernelSize) entran en todas, como en el
+    código original. 'theta' y 'winSize' entran SOLO si alguna primitiva
+    seleccionada pide su tipo: así los psets de A, B, B1 y D quedan idénticos a los de las
+    corridas ya hechas."""
+    usados = {t for p in prims for t in p.in_types}
+    return [e for e in EPHEMERALS if "texture" not in e.tags or e.ret_type in usados]
 
 
 def uses_raw_input(prims):
@@ -148,6 +173,8 @@ def family_of(name):
             return fam
     if "edge_in" in p.tags:
         return "edge"
+    if "texture_in" in p.tags:
+        return "texture"
     return None
 EPH_BY_NAME = {e.name: e for e in EPHEMERALS}
 
