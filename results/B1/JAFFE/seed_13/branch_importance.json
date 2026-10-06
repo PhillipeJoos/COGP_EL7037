@@ -1,0 +1,42 @@
+{
+  "strategy": "B1",
+  "dataset": "JAFFE",
+  "seed": 13,
+  "n_branches": 2,
+  "baseline_acc": 91.78,
+  "metrics_test_acc": 91.78,
+  "branch_accs": [
+    15.07,
+    45.21
+  ],
+  "min_acc": 15.07,
+  "max_acc": 45.21,
+  "mean_acc": 30.14,
+  "n_features": 672,
+  "branch_lens": [
+    416,
+    256
+  ],
+  "branch_accs_random": [
+    20.04,
+    27.51
+  ],
+  "branch_drops": [
+    76.71,
+    46.57
+  ],
+  "branch_drops_random": [
+    71.74,
+    64.27
+  ],
+  "branch_excess": [
+    4.97,
+    -17.7
+  ],
+  "mean_drop": 61.64,
+  "mean_drop_random": 68.0,
+  "mean_excess": -6.37,
+  "max_excess": 4.97,
+  "chance_acc": 14.29,
+  "all_off_acc": 15.07
+}

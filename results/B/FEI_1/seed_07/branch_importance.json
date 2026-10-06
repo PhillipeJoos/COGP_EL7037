@@ -12,5 +12,37 @@
   ],
   "min_acc": 88.0,
   "max_acc": 92.0,
-  "mean_acc": 90.67
+  "mean_acc": 90.67,
+  "n_features": 900,
+  "branch_lens": [
+    300,
+    300,
+    300
+  ],
+  "branch_accs_random": [
+    91.52,
+    91.63,
+    91.79
+  ],
+  "branch_drops": [
+    0.0,
+    4.0,
+    0.0
+  ],
+  "branch_drops_random": [
+    0.48,
+    0.37,
+    0.21
+  ],
+  "branch_excess": [
+    -0.48,
+    3.63,
+    -0.21
+  ],
+  "mean_drop": 1.33,
+  "mean_drop_random": 0.35,
+  "mean_excess": 0.98,
+  "max_excess": 3.63,
+  "chance_acc": 50.0,
+  "all_off_acc": 50.0
 }

@@ -70,7 +70,8 @@ from strongGPDataType import filterData, histdata, rawImage  # noqa: E402
 
 # Paleta de la presentacion (misma que el grafico de composicion por familia
 # de operadores): A en rosa, B en azul.
-COLORES_ESTRATEGIA = {"A": "#ba9d9a", "B": "#7489b6", "B1": "#4CAF50"}
+COLORES_ESTRATEGIA = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
+                      "C1": "#2E8B8B", "D": "#A0459C"}
 COLOR_DEFECTO = "#cccccc"
 
 # Igual que experiment.py: las clases de DEAP se crean UNA vez por proceso,
@@ -82,6 +83,7 @@ if not hasattr(creator, "Individual"):
     creator.create("Individual", gp.PrimitiveTree, fitness=creator.FitnessMax)
 
 _PSET_CACHE = {}
+N_AZAR = 200          # repeticiones del control al azar por rama
 
 
 def pset_toolbox_de(estrategia):
@@ -227,13 +229,36 @@ def analizar_corrida(run_dir):
     lsvm.fit(train_norm, y_train)
     baseline_acc = round(100 * lsvm.score(test_norm, y_test), 2)
 
-    accs, inicio = [], 0
+    accs, largos, inicio = [], [], 0
     for pieza in piezas_test:
         largo = pieza.shape[1]
         apagado = vector_test.copy()
         apagado[:, inicio:inicio + largo] = 0.0
         accs.append(round(100 * lsvm.score(scaler.transform(apagado), y_test), 2))
+        largos.append(largo)
         inicio += largo
+
+    # Control al azar: apagar la MISMA cantidad de features, pero elegidas al
+    # azar en todo el vector. Una rama grande baja más la accuracy solo por
+    # su tamaño; lo informativo es cuánto MÁS baja que este control.
+    # (Apagar = poner 0 en el espacio original, igual que arriba.)
+    rng = np.random.RandomState(0)
+    n_feats = vector_test.shape[1]
+    cero_norm = scaler.transform(np.zeros((1, n_feats)))[0]
+    accs_azar = []
+    for largo in largos:
+        reps = []
+        for _ in range(N_AZAR):
+            idx = rng.choice(n_feats, size=largo, replace=False)
+            apagado = test_norm.copy()
+            apagado[:, idx] = cero_norm[idx]
+            reps.append(100 * lsvm.score(apagado, y_test))
+        accs_azar.append(round(float(np.mean(reps)), 2))
+
+    caidas = [round(baseline_acc - a, 2) for a in accs]
+    caidas_azar = [round(baseline_acc - a, 2) for a in accs_azar]
+    exceso = [round(c - ca, 2) for c, ca in zip(caidas, caidas_azar)]
+    todo_apagado = round(100 * lsvm.score(np.tile(cero_norm, (len(y_test), 1)), y_test), 2)
 
     resultado = {
         "strategy": estrategia, "dataset": dataset, "seed": seed,
@@ -242,6 +267,19 @@ def analizar_corrida(run_dir):
         "branch_accs": accs,
         "min_acc": min(accs), "max_acc": max(accs),
         "mean_acc": round(sum(accs) / len(accs), 2),
+        # --- normalización ---
+        "n_features": n_feats,
+        "branch_lens": largos,
+        "branch_accs_random": accs_azar,     # mismo nº de features, al azar
+        "branch_drops": caidas,              # baseline - acc al apagar la rama
+        "branch_drops_random": caidas_azar,
+        "branch_excess": exceso,             # caída de la rama - caída al azar
+        "mean_drop": round(float(np.mean(caidas)), 2),
+        "mean_drop_random": round(float(np.mean(caidas_azar)), 2),
+        "mean_excess": round(float(np.mean(exceso)), 2),
+        "max_excess": max(exceso),
+        "chance_acc": round(100.0 / len(np.unique(y_train)), 2),
+        "all_off_acc": todo_apagado,
     }
     with open(os.path.join(run_dir, "branch_importance.json"), "w") as f:
         json.dump(resultado, f, indent=2)
@@ -307,6 +345,14 @@ def main():
     resumen = df.groupby("strategy")[["min_acc", "mean_acc", "max_acc"]].agg(["mean", "std", "count"])
     print("=== Resumen por estrategia (accuracy tras apagar ramas) ===")
     print(resumen.to_string())
+
+    norm = (df.groupby("strategy")[["n_branches", "baseline_acc", "mean_drop",
+                                    "mean_drop_random", "mean_excess", "max_excess"]]
+              .agg(["mean", "std"]).round(2))
+    print("\n=== Normalizado: caída al apagar una rama vs. apagar al azar el "
+          "mismo nº de features ===")
+    print(norm.to_string())
+    print("mean_excess > 0: las ramas importan más que un conjunto al azar de su tamaño.")
 
     estrategias = sorted(df.strategy.unique())
     if len(estrategias) == 2:

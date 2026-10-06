@@ -24,3 +24,6 @@ checkpoint.pickle
 
 # Instrucciones locales para Claude Code (no se versiona)
 CLAUDE.md
+
+# Figuras con imagenes de JAFFE (no redistribuibles)
+results_local/

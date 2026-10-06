@@ -47,7 +47,8 @@ RESULTS = os.path.join(ROOT, "results")
 
 # Mismos colores por estrategia que plot_family_bars_hof.py, para que las
 # figuras del informe sean consistentes entre si.
-COLORS = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A", "D": "#A0459C"}
+COLORS = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
+          "C1": "#2E8B8B", "D": "#A0459C"}
 
 
 def cargar_logbook(run_dir):
