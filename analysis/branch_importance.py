@@ -357,21 +357,21 @@ def main():
     estrategias = sorted(df.strategy.unique())
     if len(estrategias) == 2:
         a, b = estrategias
-        print(f"\n=== Wilcoxon pareado por semilla, {a} vs {b} ===")
+        # No pareado: la misma semilla no da la misma población inicial en
+        # estrategias con primitivas distintas (ver analysis/stats.py).
+        print(f"\n=== Wilcoxon rank-sum, {a} vs {b} ===")
         for metrica in ("min_acc", "mean_acc", "max_acc"):
-            da = df[df.strategy == a].set_index("seed")[metrica]
-            db = df[df.strategy == b].set_index("seed")[metrica]
-            comunes = sorted(set(da.index) & set(db.index))
-            if len(comunes) < 6:
-                print(f"  {metrica}: muy pocas semillas en común ({len(comunes)}) para Wilcoxon")
+            x = df[df.strategy == a][metrica]
+            y = df[df.strategy == b][metrica]
+            if min(len(x), len(y)) < 3:
+                print(f"  {metrica}: muy pocas corridas para el test")
                 continue
-            x, y = da.loc[comunes], db.loc[comunes]
-            p = 1.0 if (x - y).abs().sum() == 0 else stats.wilcoxon(x, y).pvalue
+            p = stats.ranksums(x, y).pvalue
             veredicto = "sin diferencia significativa"
             if p < 0.05:
                 veredicto = f"{a} más robusto" if x.mean() > y.mean() else f"{b} más robusto"
             print(f"  {metrica}: {a}={x.mean():.2f} {b}={y.mean():.2f} "
-                  f"p={p:.4f} n={len(comunes)} -> {veredicto}")
+                  f"p={p:.4f} n={len(x)}/{len(y)} -> {veredicto}")
     else:
         print("\n(Wilcoxon solo se corre automáticamente al comparar exactamente 2 estrategias.)")
 
