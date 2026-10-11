@@ -98,6 +98,19 @@ Los hashes deben empezar con `8EFF1360CEB050AE` (`jaffe_train_data.npy`),
 (`jaffe_test_data.npy`) y `E1C32C915DDD4767` (`jaffe_test_label.npy`). Si no
 coinciden, las corridas de ese PC no son pareadas con las de A.
 
+## Baseline CNN-5
+
+`scripts/cnn_baseline.py` entrena la CNN-5 del paper (2 conv, 1 max-pooling,
+2 densas) sobre los mismos splits y escribe
+`results/baselines/cnn5_<dataset>.csv`. Requiere PyTorch (`pip install torch`).
+El paper no da nº de filtros ni optimizador; los valores usados están en el
+encabezado del script.
+
+```powershell
+python scripts/cnn_baseline.py -d FEI_1 JAFFE                  # semillas 1-5,7,13 (~25 min)
+python scripts/cnn_baseline.py -d FEI_1 JAFFE --seeds "1-30"   # como el paper (~2 h)
+```
+
 ## Estrategias
 
 | | Primitivas | Descripción |

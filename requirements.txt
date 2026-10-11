@@ -9,3 +9,5 @@ pillow==11.3.0
 pandas==2.3.2
 matplotlib==3.10.6
 networkx==3.5
+# Solo para scripts/cnn_baseline.py (no lo usa COGP). Probado con torch 2.7.1:
+#   pip install torch
