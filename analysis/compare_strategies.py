@@ -2,11 +2,11 @@
 """
 Compara estrategias sobre un mismo dataset.
 
-Usa Wilcoxon PAREADO por semilla cuando las estrategias comparten semillas
-(que es el caso si corres todo con --seeds 1-30): parear por semilla controla
-la población inicial y te deja ver el efecto del conjunto de operadores.
-Si no comparten semillas, cae a rank-sum (no pareado), que es el test que usa
-el paper original.
+Usa Wilcoxon rank-sum (no pareado) al 5%, que es el test del paper original.
+No se parea por semilla: con conjuntos de primitivas distintos, la misma
+semilla genera poblaciones iniciales distintas en cada estrategia, así que
+las corridas son muestras independientes. Para el análisis completo (Holm,
+Kruskal-Wallis, varianzas) usar analysis/stats.py.
 
 Reporta además el costo: precisión sola no responde la pregunta del proyecto.
 
@@ -63,21 +63,12 @@ def main():
               "Con menos de ~10 semillas el test no tiene potencia: trátalo "
               "como exploratorio, no como resultado.")
 
-    print(f"\n=== Wilcoxon sobre '{args.metric}' (alpha={args.alpha}) ===\n")
+    print(f"\n=== Wilcoxon rank-sum sobre '{args.metric}' (alpha={args.alpha}) ===\n")
     filas = []
     for a, b in itertools.combinations(sorted(df.strategy.unique()), 2):
         da = df[df.strategy == a].set_index("seed")[args.metric]
         db = df[df.strategy == b].set_index("seed")[args.metric]
-        comunes = sorted(set(da.index) & set(db.index))
-
-        if len(comunes) >= 6 and len(comunes) == len(da) == len(db):
-            x, y = da.loc[comunes], db.loc[comunes]
-            if (x - y).abs().sum() == 0:
-                test, p = "pareado", 1.0
-            else:
-                test, p = "pareado", stats.wilcoxon(x, y).pvalue
-            n = len(comunes)
-        elif len(da) >= 3 and len(db) >= 3:
+        if len(da) >= 3 and len(db) >= 3:
             test, p, n = "rank-sum", stats.ranksums(da, db).pvalue, min(len(da), len(db))
         else:
             test, p, n = "sin datos", float("nan"), min(len(da), len(db))
