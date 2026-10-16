@@ -1,0 +1,48 @@
+{
+  "strategy": "D",
+  "dataset": "FEI_1",
+  "seed": 7,
+  "n_branches": 3,
+  "baseline_acc": 88.0,
+  "metrics_test_acc": 88.0,
+  "branch_accs": [
+    94.0,
+    88.0,
+    86.0
+  ],
+  "min_acc": 86.0,
+  "max_acc": 94.0,
+  "mean_acc": 89.33,
+  "n_features": 750,
+  "branch_lens": [
+    150,
+    300,
+    300
+  ],
+  "branch_accs_random": [
+    90.54,
+    87.07,
+    87.28
+  ],
+  "branch_drops": [
+    -6.0,
+    0.0,
+    2.0
+  ],
+  "branch_drops_random": [
+    -2.54,
+    0.93,
+    0.72
+  ],
+  "branch_excess": [
+    -3.46,
+    -0.93,
+    1.28
+  ],
+  "mean_drop": -1.33,
+  "mean_drop_random": -0.3,
+  "mean_excess": -1.04,
+  "max_excess": 1.28,
+  "chance_acc": 50.0,
+  "all_off_acc": 50.0
+}

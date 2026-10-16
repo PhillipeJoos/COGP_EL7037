@@ -57,9 +57,13 @@ BACKEND = os.environ.get("COGP_BACKEND", "multiprocessing")
 WORKERS = int(os.environ.get("COGP_WORKERS", "4"))
 
 POPULATION = int(os.environ.get("COGP_POPULATION", "500"))
-GENERATIONS = int(os.environ.get("COGP_GENERATIONS", "35"))
+GENERATIONS = int(os.environ.get("COGP_GENERATIONS", "50"))
 # COGP_FRESH=1 ignora un checkpoint existente y parte de cero (run.py --force).
 FRESH = os.environ.get("COGP_FRESH", "0") == "1"
+# COGP_SVM_PRIMAL=1 resuelve el mismo LinearSVC en su forma primal
+# (dual=False): mismo modelo, converge en ~40% del tiempo en KTH. Por
+# defecto se usa el dual, como el código original (run.py --svm-primal).
+SVM_PRIMAL = os.environ.get("COGP_SVM_PRIMAL", "0") == "1"
 CXPB = float(os.environ.get("COGP_CXPB", "0.5"))
 MUTPB = float(os.environ.get("COGP_MUTPB", "0.49"))
 ELITPB = float(os.environ.get("COGP_ELITPB", "0.01"))
@@ -149,6 +153,10 @@ else:
     toolbox.register("mapp", map)
 
 
+def nuevo_svm():
+    return LinearSVC(random_state=0, dual=False) if SVM_PRIMAL else LinearSVC(random_state=0)
+
+
 def evalTrain(individual):
     try:
         func = toolbox.compile(expr=individual)
@@ -158,7 +166,7 @@ def evalTrain(individual):
         # random_state fijo: LinearSVC baraja los datos internamente; sin
         # esto, el mismo árbol podía recibir fitness distintos en workers
         # distintos y la corrida no era reproducible.
-        lsvm = LinearSVC(random_state=0)
+        lsvm = nuevo_svm()
         accuracy = round(100 * cross_val_score(lsvm, train_norm, y_train, cv=5).mean(), 2)
     except Exception:
         accuracy = 0
@@ -316,7 +324,7 @@ def main():
 
     t1 = time.perf_counter()
     train_tf, test_tf, _, _, test_acc = evalTest(toolbox, hof[0], x_train, y_train,
-                                                 x_test, y_test)
+                                                 x_test, y_test, svm=nuevo_svm())
     test_time = time.perf_counter() - t1
 
     with open(os.path.join(OUT_DIR, "hof.pickle"), "wb") as f:
@@ -338,6 +346,7 @@ def main():
         "n_features": int(train_tf.shape[1]),
         "train_time_s": train_time,   # wall clock, acumulado si se reanudó
         "resumed_from_gen": gen_reanudada,
+        "svm": "LinearSVC(dual=False)" if SVM_PRIMAL else "LinearSVC",
         "backend": BACKEND,
         "workers": WORKERS if BACKEND != "serial" else 1,
         "test_time_s": test_time,

@@ -1,6 +1,114 @@
 # COGP — Evolución e interpretabilidad de pipelines de procesamiento de imágenes
 
-Estructura del proyecto para comparar las estrategias A–D sobre varios datasets.
+Estructura del proyecto para comparar las estrategias A, B, B1, C, C1 y D sobre varios datasets.
+
+## Estado del proyecto (2026-10-16)
+
+### Corridas completas
+
+Seis estrategias × dos datasets × 7 semillas (1-5, 7, 13), todas a 50
+generaciones: 84 corridas. Más la CNN-5 con 30 semillas en ambos datasets.
+
+| Dataset | Estrategia | Test (%) | Fitness CV (%) | Nodos |
+|---|---|---|---|---|
+| FEI_1 | A | 95.14 ± 2.27 | 97.33 ± 0.77 | 36.3 ± 12.4 |
+| FEI_1 | B | 93.43 ± 0.98 | 98.19 ± 0.51 | 34.4 ± 6.5 |
+| FEI_1 | B1 | 94.00 ± 2.31 | 97.05 ± 1.01 | 32.6 ± 10.1 |
+| FEI_1 | C | 95.14 ± 2.27 | 97.52 ± 0.92 | 36.3 ± 19.1 |
+| FEI_1 | C1 | 96.57 ± 1.51 | 97.62 ± 0.52 | 37.9 ± 11.4 |
+| FEI_1 | D | 95.43 ± 3.41 | 98.67 ± 0.77 | 39.3 ± 11.4 |
+| FEI_1 | CNN-5 (n=30) | 95.20 ± 1.79 | – | – |
+| JAFFE | A | 91.39 ± 1.89 | 86.02 ± 2.60 | 62.1 ± 18.9 |
+| JAFFE | B | 91.39 ± 2.71 | 82.96 ± 1.62 | 36.9 ± 10.9 |
+| JAFFE | B1 | 91.98 ± 1.46 | 82.86 ± 1.60 | 42.4 ± 9.9 |
+| JAFFE | C | 91.39 ± 1.04 | 87.14 ± 0.92 | 32.6 ± 8.9 |
+| JAFFE | C1 | 91.78 ± 1.12 | 87.86 ± 1.75 | 41.4 ± 14.1 |
+| JAFFE | D | 91.39 ± 1.30 | 87.86 ± 0.72 | 37.3 ± 7.3 |
+| JAFFE | CNN-5 (n=30) | 91.87 ± 1.83 | – | – |
+
+SVM lineal sobre píxeles: FEI_1 90.00 (configuración del paper) / 94.00
+(pipeline de COGP con MinMax); JAFFE 93.15. Paper: FEI_1 COGP 94.60 ± 2.74,
+CNN-5 95.40 ± 1.30; JAFFE (otro split) COGP 86.41 ± 3.14, CNN-5 90.96 ± 2.68.
+
+### Hallazgos principales (Wilcoxon rank-sum al 5%, como el paper; Holm aparte)
+
+- **Test:** sin diferencias en JAFFE (Kruskal p = 0.98). En FEI_1 la mayor es
+  C1 > B (p = 0.005), que con las 15 comparaciones ya no sobrevive Holm
+  (ajustado 0.074). CNN-5 > B en FEI_1; el resto no se distingue de la CNN.
+- **Fitness de CV en JAFFE:** C, C1 y D (87–88%) > B y B1 (83%), p = 0.002–0.003,
+  Holm 0.026–0.029. Es la única diferencia que sobrevive la corrección.
+- **D (solo Root, MaxP y Conv)** iguala a todas en test y tiene el fitness de
+  CV más alto en ambos datasets: quitar operadores no empeora.
+- **Tamaño:** A crece mucho más en JAFFE (62 nodos vs 33–42); el tamaño no
+  predice el test en ningún dataset.
+- **Operadores:** la familia agregada se adopta en casi todas las corridas.
+  Bordes restringidos a la entrada (B1) se usan menos que en B (18% vs 31% en
+  FEI_1). En textura domina Gabor; sus parámetros cambian con el dataset
+  (FEI_1: 7×7 y 45°; JAFFE: 5×5 y 0°/45°/135°). En D la convolución pasa a ser
+  ~66% de los nodos.
+- **Correcciones al Avance 2:** "B reduce la varianza" no se sostiene; la
+  importancia de ramas medía sobre todo el tamaño de la rama (ver control al
+  azar en `branch_importance_*.csv`).
+
+### Decisiones tomadas (no cambiar sin conversarlo)
+
+- Tests entre estrategias **no pareados** (`analysis/stats.py`): la misma
+  semilla no da la misma población inicial con primitivas distintas.
+- El núcleo evolutivo es el del repo original sin cambios, incluidas dos
+  particularidades suyas: la mutación puede generar árboles con `Root`
+  anidados, y las tasas efectivas de cruce/mutación son ~80/20, no 0.5/0.49.
+  Se declaran en la metodología; no se corrigen.
+- JAFFE y KTH no van al repo. Antes de mezclar corridas de dos PC, comparar
+  hashes (`Get-FileHash data\<DATASET>\*.npy`).
+- `run.py` usa 50 generaciones por defecto desde el 2026-10-16 (antes 35).
+
+### Pendiente
+
+1. **Multiobjetivo (Bruhn).** Usar un nombre de estrategia propio (p. ej.
+   `A_mo`), guardar el frente de Pareto aparte y reutilizar `varAnd` sin
+   cambios. Comparar con rank-sum.
+2. **KTH (textura, 10 clases, 480/330).** Preparado con
+   `scripts/prepare_kth.py` (hashes: `kth_train_data.npy` 43F0F978AEFE3B14,
+   `kth_test_data.npy` 3E0C40A2C350D9E5). Una corrida completa cuesta 10–15 h
+   con el SVM por defecto (el 97% del tiempo es el SVM: 10 clases y no
+   converge). Con `--svm-primal` (mismo modelo, solver primal) baja a ~40% del
+   tiempo; si se usa, declararlo y usarlo en todas las estrategias de KTH.
+   Alcance sugerido: A, B1 y C1 con 5 semillas. Hipótesis a declarar antes de
+   ver resultados: en textura se espera mayor adopción y beneficio de la
+   familia de textura. Referencias del paper: COGP 78.49 ± 2.15, CNN-5 82.56 ±
+   1.87, LBP+SVM 82.71, SVM píxeles 44.59.
+3. **Opcionales** (si hay tiempo): más semillas en FEI_1; estrategia con
+   bordes y textura juntos en la entrada; `JAFFE_SI` como chequeo del split;
+   `ramas_del_arbol` recursivo en `Root` anidados (afecta 5 de 84 corridas).
+
+### Comandos para seguir en otro PC
+
+```powershell
+git pull
+pip install -r requirements.txt
+$env:OMP_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1
+
+# KTH: copiar las 10 carpetas de KTH-TIPS a data\KTH_raw\ y generar los .npy
+python scripts/prepare_kth.py
+Get-FileHash data\KTH\kth_*_data.npy | Format-Table Hash, Path
+
+# prueba corta y luego el barrido (ajustar --workers a los núcleos físicos)
+python run.py -s A C1 -d KTH --seeds 1 --population 50 --generations 5 --svm-primal --out-root results_smoke
+python run.py -s A B1 C1 -d KTH --seeds "1-5" --svm-primal --workers 8
+
+# análisis (un solo hilo, minutos)
+python analysis/collect.py
+python analysis/stats.py -d KTH --ref A
+python analysis/extract_hof.py; python analysis/family_usage_hof.py
+python analysis/operator_params.py
+python analysis/plot_metrics.py --strategies A B B1 C C1 D -d FEI_1 JAFFE -o results/metricas_todas.png
+```
+
+Figuras listas para la presentación en `results/`: `metricas_todas.png`,
+`fitness_evolucion_todas_max.png`, `familias_todas_<dataset>_box_hof.png`,
+`familias_<estrategia>_FEI_1_vs_JAFFE_hof.png`, `complejidad_*.png`,
+`branch_importance_<dataset>.png`, `ramas_*_FEI_1_*.png`. Las figuras con
+imágenes de JAFFE se generan en `results_local/` (fuera del repo).
 
 ## Estructura
 

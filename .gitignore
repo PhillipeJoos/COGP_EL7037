@@ -27,3 +27,7 @@ CLAUDE.md
 
 # Figuras con imagenes de JAFFE (no redistribuibles)
 results_local/
+
+# KTH-TIPS: licencia sin revisar; cada PC genera los .npy con scripts/prepare_kth.py
+data/KTH_raw/
+data/KTH/

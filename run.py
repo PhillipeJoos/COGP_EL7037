@@ -55,10 +55,13 @@ def main():
     ap.add_argument("--seeds", default="1-30")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--population", type=int, default=500)
-    ap.add_argument("--generations", type=int, default=35,
-                    help="35 por defecto (análisis de convergencia del Avance 2). "
-                         "Para extender una corrida ya hecha a 50, relanzarla con "
-                         "--generations 50: continúa desde su checkpoint.")
+    ap.add_argument("--generations", type=int, default=50,
+                    help="50 por defecto: todas las corridas del proyecto usan 50 "
+                         "(antes era 35). Una corrida guardada con menos generaciones "
+                         "se extiende desde su checkpoint.")
+    ap.add_argument("--svm-primal", action="store_true",
+                    help="LinearSVC(dual=False): mismo modelo, mucho más rápido en KTH. "
+                         "No usar en FEI_1/JAFFE (sus corridas usan el dual).")
     ap.add_argument("--backend", choices=["multiprocessing", "serial", "scoop"],
                     default="multiprocessing",
                     help="multiprocessing (por defecto, anda en Windows), "
@@ -131,6 +134,7 @@ def main():
             "COGP_BACKEND": args.backend,
             "COGP_WORKERS": str(args.workers),
             "COGP_FRESH": "1" if args.force else "0",
+            "COGP_SVM_PRIMAL": "1" if args.svm_primal else "0",
             # Sin esto, Python aleatoriza el hash de los strings en cada
             # proceso y la misma semilla NO reproduce la misma corrida
             # (lo comprobamos: 3 corridas con seed 1 daban 3 árboles distintos).

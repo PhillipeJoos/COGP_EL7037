@@ -14,7 +14,7 @@ def feature_length(ind, instances, toolbox):
     return feature_len,
 
 
-def evalTest_fromvector(toolbox, individual, trainData, trainLabel, test, testL):
+def evalTest_fromvector(toolbox, individual, trainData, trainLabel, test, testL, svm=None):
     func = toolbox.compile(expr=individual)
     train_tf = []
     test_tf = []
@@ -25,7 +25,7 @@ def evalTest_fromvector(toolbox, individual, trainData, trainLabel, test, testL)
     min_max_scaler = preprocessing.MinMaxScaler()
     train_norm = min_max_scaler.fit_transform(np.asarray(train_tf))
     test_norm = min_max_scaler.transform(np.asarray(test_tf))
-    lsvm= LinearSVC(random_state=0)
+    lsvm = svm if svm is not None else LinearSVC(random_state=0)
     lsvm.fit(train_norm, trainLabel)
 ##    print(np.asarray(train_tf).shape, np.asarray(test_tf).shape)    
     accuracy = round(100*lsvm.score(test_norm, testL),2)
