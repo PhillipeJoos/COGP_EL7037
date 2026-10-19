@@ -66,6 +66,38 @@ STRATEGIES = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Variantes multiobjetivo (NSGA-II): mismo pset que la estrategia base, pero
+# con dos objetivos: maximizar el accuracy de CV y minimizar el número de
+# nodos del árbol. Se definen copiando la base para que el pset sea
+# EXACTAMENTE el mismo y la única diferencia con A/B1/C1 sea el algoritmo.
+# experiment.py mira la clave "multiobjective" para elegir el bucle.
+# ---------------------------------------------------------------------------
+MO_BASES = ["A", "B1", "C1"]
+for _base in MO_BASES:
+    _spec = dict(STRATEGIES[_base])
+    _spec["label"] = STRATEGIES[_base]["label"] + " — multiobjetivo"
+    _spec["description"] = (STRATEGIES[_base]["description"]
+                            + " NSGA-II con objetivos (accuracy CV, nº de nodos).")
+    _spec["multiobjective"] = True
+    _spec["base"] = _base
+    STRATEGIES[_base + "_mo"] = _spec
+
+# Control del cambio de algoritmo: el MISMO bucle NSGA-II (torneo binario
+# por rango/crowding + reemplazo mu+lambda) pero con un solo objetivo
+# (accuracy). Con esto:
+#   A_mo  vs A_nsga -> efecto del objetivo de tamaño (mismo algoritmo)
+#   A_nsga vs A     -> efecto del cambio de algoritmo (mismo objetivo)
+STRATEGIES["A_nsga"] = dict(
+    STRATEGIES["A"],
+    label=STRATEGIES["A"]["label"] + " — NSGA-II un objetivo (control)",
+    description=STRATEGIES["A"]["description"]
+    + " Bucle NSGA-II con un solo objetivo (accuracy CV): control de A_mo.",
+    nsga_loop=True,
+    base="A",
+)
+
+
 def get(name):
     if name not in STRATEGIES:
         raise KeyError(

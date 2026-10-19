@@ -221,3 +221,147 @@ def _loop(population, toolbox, cxpb, mutpb, elitpb, ngen, stats, halloffame,
         if checkpoint is not None:
             checkpoint(gen, population, halloffame, hof_store, logbook)
     return population, logbook
+
+
+# ---------------------------------------------------------------------------
+# NSGA-II (agregado para las estrategias *_mo del proyecto)
+# ---------------------------------------------------------------------------
+# Mismo esquema que el NSGA-II de Platypus usado en la Tarea 2 (Deb et al.,
+# 2002):
+#   1. Selección de padres: torneo binario con el operador <_n (gana el de
+#      menor rango de no dominancia; si empatan, el de mayor crowding
+#      distance) -> tools.selTournamentDCD.
+#   2. Variación: varAnd SIN CAMBIOS (mismo cruce/mutación que eaSimple,
+#      con las mismas tasas efectivas ~80/20).
+#   3. Reemplazo (mu + lambda): se juntan padres e hijos (2N) y se quedan los
+#      N mejores por frentes, truncando el último con crowding distance
+#      -> tools.selNSGA2. Este paso es el elitismo de NSGA-II, por eso aquí
+#      no se usa elitpb.
+# Diferencia declarada respecto de eaSimple (single-objective): el reemplazo
+# pasa de generacional con 1% de élite a (mu + lambda).
+#
+# Se mantiene el caché de fitness (hof_store) del original: un hijo idéntico
+# a un individuo ya evaluado hereda su fitness sin volver a entrenar el SVM.
+def _buscar_en_cache(offspring, hof_store):
+    for i in offspring:
+        ind = 0
+        while ind < len(hof_store):
+            if i == hof_store[ind]:
+                i.fitness.values = hof_store[ind].fitness.values
+                ind = len(hof_store)
+            else:
+                ind += 1
+
+
+def selNSGA2_sin_duplicados(individuals, k):
+    """selNSGA2 con eliminación de duplicados en el espacio de objetivos.
+
+    Problema que resuelve (visto en las primeras corridas A_mo/A_nsga): el
+    accuracy de CV es discreto y muchos hijos caen en el MISMO punto
+    (accuracy, nodos) que un padre. Dos individuos idénticos en objetivos no
+    se dominan, así que todas las copias quedan en el frente 1; al juntar
+    padres + hijos (2N) el frente 1 solo superaba los N cupos y ningún
+    individuo de frentes inferiores sobrevivía. La población colapsaba en
+    ~7 generaciones a copias de 2-5 puntos (n_front = 500) y la búsqueda se
+    detenía.
+
+    Regla: primero se queda UN individuo por punto distinto del espacio de
+    objetivos y se aplica NSGA-II normal sobre esos representantes. Solo si
+    hay menos puntos distintos que cupos, el resto se llena con los
+    duplicados, también ordenados por NSGA-II. Así los frentes 2, 3, ...
+    siempre tienen lugar. (Es la eliminación de duplicados que usan por
+    defecto implementaciones como pymoo en problemas discretos.)
+
+    El representante de cada punto es el PRIMERO que aparece en la lista;
+    eaNSGA2 pasa hijos + padres, así que a igual fitness se prefiere el hijo
+    (deriva neutral: el genotipo nuevo reemplaza al viejo sin perder nada).
+    """
+    vistos = set()
+    unicos, repetidos = [], []
+    for ind in individuals:
+        clave = tuple(ind.fitness.values)
+        if clave in vistos:
+            repetidos.append(ind)
+        else:
+            vistos.add(clave)
+            unicos.append(ind)
+    if len(unicos) >= k:
+        return tools.selNSGA2(unicos, k)
+    # Con k = len(unicos) no elimina a nadie: solo asigna rango y crowding,
+    # que necesita selTournamentDCD en la generación siguiente.
+    elegidos = tools.selNSGA2(unicos, len(unicos))
+    return elegidos + tools.selNSGA2(repetidos, k - len(unicos))
+
+
+def n_puntos_distintos(pop):
+    return len({tuple(ind.fitness.values) for ind in pop})
+
+
+def eaNSGA2(population, toolbox, cxpb, mutpb, ngen, stats=None,
+            halloffame=None, verbose=__debug__, start_gen=1, logbook=None,
+            hof_store=None, checkpoint=None):
+    """NSGA-II con la misma interfaz de reanudación que eaSimple.
+
+    Requiere en el toolbox: evaluate, mate, mutate, mutate_eph, clone, mapp,
+    select (= tools.selTournamentDCD) y select_env (= tools.selNSGA2).
+    len(population) debe ser múltiplo de 4 (lo exige selTournamentDCD).
+    """
+    N = len(population)
+
+    def frente_0(pop):
+        return tools.sortNondominated(pop, len(pop), first_front_only=True)[0]
+
+    if logbook is None:
+        logbook = tools.Logbook()
+        logbook.header = ['gen', 'nevals', 'n_front', 'n_unique'] + (stats.fields if stats else [])
+        fitnesses = toolbox.mapp(toolbox.evaluate, population)
+        for ind, fit in zip(population, fitnesses):
+            ind.fitness.values = fit
+        # Con k = N no elimina a nadie: solo asigna rango y crowding distance,
+        # que necesita el torneo de la primera generación.
+        population[:] = toolbox.select_env(population, N)
+        if halloffame is not None:
+            halloffame.update(population)
+        hof_store = tools.HallOfFame(5 * N)
+        hof_store.update(population)
+        record = stats.compile(population) if stats else {}
+        logbook.record(gen=0, nevals=N, n_front=len(frente_0(population)),
+                       n_unique=n_puntos_distintos(population), **record)
+        if verbose:
+            logging.info(logbook.stream)
+        if checkpoint is not None:
+            checkpoint(0, population, halloffame, hof_store, logbook)
+    elif hof_store is None:
+        raise ValueError("Para reanudar hay que pasar también hof_store")
+    # Al reanudar, el crowding distance viene guardado en el checkpoint
+    # (es un atributo de ind.fitness y se serializa con el individuo). No se
+    # recalcula a propósito: recalcularlo sobre N y no sobre los 2N de la
+    # generación anterior cambiaría los torneos y la corrida reanudada ya no
+    # sería idéntica a una sin cortes.
+
+    for gen in range(start_gen, ngen + 1):
+        padres = toolbox.select(population, N)
+        offspring = varAnd(padres, toolbox, cxpb, mutpb)
+
+        _buscar_en_cache(offspring, hof_store)
+        invalid_ind = [ind for ind in offspring if not ind.fitness.valid]
+        fitnesses = toolbox.mapp(toolbox.evaluate, invalid_ind)
+        for ind, fit in zip(invalid_ind, fitnesses):
+            ind.fitness.values = fit
+
+        # Reemplazo (mu + lambda). Hijos primero: a igual fitness, el
+        # representante del punto es el hijo (ver selNSGA2_sin_duplicados).
+        population[:] = toolbox.select_env(offspring + population, N)
+
+        if halloffame is not None:
+            halloffame.update(population)
+        hof_store.update(offspring)
+        record = stats.compile(population) if stats else {}
+        logbook.record(gen=gen, nevals=len(invalid_ind),
+                       n_front=len(frente_0(population)),
+                       n_unique=n_puntos_distintos(population), **record)
+        if verbose:
+            logging.info(logbook.stream)
+        if checkpoint is not None:
+            checkpoint(gen, population, halloffame, hof_store, logbook)
+    return population, logbook
