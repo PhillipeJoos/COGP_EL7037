@@ -1,6 +1,6 @@
 {
   "strategy": "A_nsga",
-  "strategy_label": "Completa (COGP original) — NSGA-II un objetivo (control)",
+  "strategy_label": "Completa (COGP original) â€” NSGA-II un objetivo (control)",
   "dataset": "JAFFE",
   "seed": 7,
   "population": 500,

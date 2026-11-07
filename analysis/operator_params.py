@@ -29,13 +29,16 @@ RESULTS = os.path.join(ROOT, "results")
 
 EDGE = ("Sobel", "Laplace", "Prewitt", "Diagonal")
 TEXTURE = ("Gabor", "LBP", "DoG", "LocalVar")
-FAMILIA_AGREGADA = {"B": "edge", "B1": "edge", "C": "texture", "C1": "texture"}
+FAMILIA_AGREGADA = {"B": ("edge",), "B1": ("edge",), "C": ("texture",), "C1": ("texture",),
+                    "E": ("edge", "texture"), "H": ("edge", "texture")}
 
 
 def clasificar(nombre):
     """(familia, operador base, nivel) o None si el nodo no interesa."""
     if nombre.endswith("In") and nombre[:-2].startswith(EDGE + TEXTURE):
         base, nivel = nombre[:-2], "entrada"
+    elif nombre.endswith("H") and nombre[:-1].startswith(EDGE + TEXTURE):
+        base, nivel = nombre[:-1], "jerarquia"
     elif nombre.endswith("F") and nombre not in ("ZMaxPF",) and nombre[:-1].replace("Filter", "").startswith(EDGE + TEXTURE + ("Conv", "MaxP")):
         base, nivel = nombre[:-1], "pooling"
     elif nombre == "ZMaxPF":
@@ -68,6 +71,45 @@ def nodos_de(nodes, arities):
 
     walk(0, 0)
     return salida
+
+
+def orden_familias():
+    """Para cada nodo de textura (borde): ¿tiene un borde (textura) entre sus
+    descendientes, es decir, más cerca de la imagen? Responde si la jerarquía
+    bordes -> textura emerge sola en E. En H es así por construcción."""
+    filas = []
+    for ruta in sorted(glob.glob(os.path.join(RESULTS, "*", "*", "seed_*", "metrics.json"))):
+        with open(ruta, encoding="utf-8") as f:
+            m = json.load(f)
+        if set(FAMILIA_AGREGADA.get(m["strategy"], ())) != {"edge", "texture"}:
+            continue
+        arboles = [(m["best_tree"]["nodes"], m["best_tree"]["arities"])]
+        hof = os.path.join(os.path.dirname(ruta), "hof_trees.json")
+        if os.path.exists(hof):
+            with open(hof) as f:
+                arboles += [(t["nodes"], t["arities"]) for t in json.load(f)]
+        cuenta = {"textura_sobre_bordes": 0, "bordes_sobre_textura": 0,
+                  "textura_sola": 0, "bordes_solos": 0}
+        for nodes, arities in arboles:
+            def walk(i):
+                """Devuelve (fin, familias presentes en el subárbol)."""
+                j, fams = i + 1, set()
+                for _ in range(arities[i]):
+                    j, f_hijo = walk(j)
+                    fams |= f_hijo
+                c = clasificar(nodes[i])
+                fam = c[0] if c else None
+                if fam == "texture":
+                    cuenta["textura_sobre_bordes" if "edge" in fams else "textura_sola"] += 1
+                elif fam == "edge":
+                    cuenta["bordes_sobre_textura" if "texture" in fams else "bordes_solos"] += 1
+                if fam in ("edge", "texture"):
+                    fams = fams | {fam}
+                return j, fams
+            walk(0)
+        filas.append({"strategy": m["strategy"], "dataset": m["dataset"], "seed": m["seed"],
+                      **cuenta})
+    return pd.DataFrame(filas)
 
 
 def parametros(base, terminales):
@@ -107,11 +149,20 @@ def main():
     df.to_csv(os.path.join(RESULTS, "operator_params.csv"), index=False)
     hof, mejor = df[df.fuente == "hof"], df[df.fuente == "mejor"]
 
-    print("=== Corridas (de 7) cuyo MEJOR árbol usa la familia agregada ===")
+    print("=== Corridas cuyo MEJOR árbol usa cada familia agregada ===")
+    n_corridas = mejor.groupby(["strategy", "dataset"]).seed.nunique()
     for (s, d), g in mejor.groupby(["strategy", "dataset"]):
-        if s in FAMILIA_AGREGADA:
-            n = g[g.familia == FAMILIA_AGREGADA[s]].seed.nunique()
-            print(f"  {s:<3} {d:<6} {FAMILIA_AGREGADA[s]:<8} {n}/7")
+        for fam in FAMILIA_AGREGADA.get(s, ()):
+            n = g[g.familia == fam].seed.nunique()
+            print(f"  {s:<3} {d:<6} {fam:<8} {n}/{n_corridas[(s, d)]}")
+
+    orden = orden_familias()
+    if not orden.empty:
+        print("\n=== Orden bordes/textura dentro de las ramas (mejor árbol + HOF) ===")
+        print("textura_sobre_bordes: nodos de textura con un borde debajo (más cerca de la imagen);")
+        print("bordes_sobre_textura: lo inverso. Solo estrategias con ambas familias.")
+        print(orden.groupby(["strategy", "dataset"])[["textura_sobre_bordes",
+              "bordes_sobre_textura", "textura_sola", "bordes_solos"]].sum().to_string())
 
     print("\n=== Operadores de borde/textura en el Hall of Fame: nº de nodos por operador ===")
     t = (hof[hof.familia.isin(["edge", "texture"])]

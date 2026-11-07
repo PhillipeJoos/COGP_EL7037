@@ -59,7 +59,7 @@ def main():
     ap.add_argument("-o", "--output", default=None)
     args = ap.parse_args()
 
-    with open(os.path.join(args.run_dir, "metrics.json")) as f:
+    with open(os.path.join(args.run_dir, "metrics.json"), encoding="utf-8") as f:
         m = json.load(f)
     arbol = m["best_tree"]
 

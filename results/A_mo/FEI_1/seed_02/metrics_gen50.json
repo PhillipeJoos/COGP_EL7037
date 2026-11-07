@@ -1,6 +1,6 @@
 {
   "strategy": "A_mo",
-  "strategy_label": "Completa (COGP original) — multiobjetivo",
+  "strategy_label": "Completa (COGP original) â€” multiobjetivo",
   "dataset": "FEI_1",
   "seed": 2,
   "population": 500,
@@ -94,7 +94,7 @@
   },
   "train_size": 17.0,
   "multiobjective": {
-    "algorithm": "NSGA-II: selTournamentDCD + varAnd + selNSGA2 (mu+lambda) con eliminación de duplicados en el espacio de objetivos",
+    "algorithm": "NSGA-II: selTournamentDCD + varAnd + selNSGA2 (mu+lambda) con eliminaciÃ³n de duplicados en el espacio de objetivos",
     "objectives": [
       "cv_accuracy (max)",
       "n_nodes (min)"

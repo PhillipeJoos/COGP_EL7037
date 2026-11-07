@@ -18,30 +18,30 @@ Notas de diseño:
 STRATEGIES = {
     "A": {
         "label": "Completa (COGP original)",
-        "exclude_tags": ["edge", "edge_in", "texture", "texture_in"],
+        "exclude_tags": ["edge", "edge_in", "texture", "texture_in", "edge_h", "texture_h"],
         "description": "Conjunto de funciones del paper de Bi et al. (2019). Baseline del método de referencia.",
     },
     "B": {
         "label": "Orientada a bordes",
-        "exclude_tags": ["edge_in", "texture", "texture_in"],
+        "exclude_tags": ["edge_in", "texture", "texture_in", "edge_h", "texture_h"],
         "description": "Conjunto completo + operadores de borde (Sobel, Laplace, Prewitt, Diagonal).",
     },
     "B1": {
         "label": "Bordes en primera capa",
-        "exclude_tags": ["edge", "texture", "texture_in"],
+        "exclude_tags": ["edge", "texture", "texture_in", "edge_h", "texture_h"],
         "description": "Igual que B, pero los 4 filtros de borde solo pueden aplicarse "
                        "directamente sobre la imagen de entrada (STGP: rawImage -> filterData).",
     },
     "C": {
         "label": "Orientada a textura",
-        "exclude_tags": ["edge", "edge_in", "texture_in"],
+        "exclude_tags": ["edge", "edge_in", "texture_in", "edge_h", "texture_h"],
         "description": "Conjunto completo + operadores de textura (LBP, DoG, Gabor con "
                        "orientación y tamaño evolucionables, varianza local con ventana "
                        "evolucionable) en cualquier capa.",
     },
     "C1": {
         "label": "Textura en primera capa",
-        "exclude_tags": ["edge", "edge_in", "texture"],
+        "exclude_tags": ["edge", "edge_in", "texture", "edge_h", "texture_h"],
         "description": "Igual que C, pero los 4 operadores de textura solo pueden aplicarse "
                        "directamente sobre la imagen de entrada (STGP: rawImage -> filterData).",
     },
@@ -51,12 +51,25 @@ STRATEGIES = {
         "exclude": ["Root1"],
         "description": "Solo Root2-4, MaxP y Conv: sin agregación, sin reescalado, sin ZMaxP.",
     },
+    "E": {
+        "label": "Bordes y textura",
+        "exclude_tags": ["edge_in", "texture_in", "edge_h", "texture_h"],
+        "description": "Conjunto completo + los 4 de borde + los 4 de textura, en cualquier "
+                       "capa (35 primitivas): qué familia se adopta cuando compiten.",
+    },
+    "H": {
+        "label": "Jerarquía bordes -> textura",
+        "exclude_tags": ["edge", "edge_in", "texture", "texture_in"],
+        "description": "Conjunto completo + nivel jerárquico opcional: bordes sobre la imagen "
+                       "de entrada y textura sobre ese mapa de bordes (rawImage -> edgeImage "
+                       "-> filterData). 27 primitivas, igual que B y C.",
+    },
     # Variantes con la generación de pesos de la convolución corregida
     # (feedback del Avance 3): rango -5..5 y mutación que ajusta pesos en vez
     # de re-sortear el filtro. Mismas primitivas que A y D.
     "Aw": {
         "label": "Completa, pesos de convolución v2",
-        "exclude_tags": ["edge", "edge_in", "texture", "texture_in"],
+        "exclude_tags": ["edge", "edge_in", "texture", "texture_in", "edge_h", "texture_h"],
         "conv_weights": "v2",
         "description": "A con filtros en {-5..5} y mutación de ajuste fino de pesos.",
     },

@@ -72,7 +72,8 @@ from strongGPDataType import filterData, histdata, rawImage  # noqa: E402
 # de operadores): A en rosa, B en azul.
 COLORES_ESTRATEGIA = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
                       "C1": "#2E8B8B", "D": "#A0459C",
-                   "Aw": "#7FA6D6", "Dw": "#C98BC5"}
+                   "Aw": "#7FA6D6", "Dw": "#C98BC5",
+                   "E": "#8C6D3F", "H": "#4E5B8F"}
 COLOR_DEFECTO = "#cccccc"
 
 # Igual que experiment.py: las clases de DEAP se crean UNA vez por proceso,
@@ -172,7 +173,7 @@ def ramas_del_arbol(individuo, inicio=0):
 
 
 def analizar_corrida(run_dir):
-    with open(os.path.join(run_dir, "metrics.json")) as f:
+    with open(os.path.join(run_dir, "metrics.json"), encoding="utf-8") as f:
         m = json.load(f)
     estrategia, dataset, seed = m["strategy"], m["dataset"], m["seed"]
 

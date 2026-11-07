@@ -501,12 +501,12 @@ def main():
     if MO:
         metrics["train_size"] = hof[0].fitness.values[1]
         metrics["multiobjective"] = mo_info
-    with open(os.path.join(OUT_DIR, "metrics.json"), "w") as f:
+    with open(os.path.join(OUT_DIR, "metrics.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2, ensure_ascii=False)
     # Copia con la generación en el nombre: si después se extiende a 50,
     # quedan metrics_gen35.json y metrics_gen50.json para comparar el test
     # del mejor individuo con uno y otro presupuesto.
-    with open(os.path.join(OUT_DIR, f"metrics_gen{GENERATIONS:02d}.json"), "w") as f:
+    with open(os.path.join(OUT_DIR, f"metrics_gen{GENERATIONS:02d}.json"), "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2, ensure_ascii=False)
 
     logging.info("test accuracy %s", test_acc)

@@ -39,9 +39,11 @@ FAMILIAS = {
     "rescale": ["Abs", "AbsF", "Sqrt", "SqrtF", "Relu", "ReluF"],
     "edge": ["SobelFilter", "SobelFilterF", "LaplaceFilter", "LaplaceFilterF",
              "PrewittFilter", "PrewittFilterF", "DiagonalFilter", "DiagonalFilterF",
-             "SobelIn", "LaplaceIn", "PrewittIn", "DiagonalIn"],
+             "SobelIn", "LaplaceIn", "PrewittIn", "DiagonalIn",
+             "SobelH", "LaplaceH", "PrewittH", "DiagonalH"],
     "texture": ["LBP", "LBPF", "DoG", "DoGF", "LocalVar", "LocalVarF", "Gabor", "GaborF",
-                "LBPIn", "DoGIn", "LocalVarIn", "GaborIn"],
+                "LBPIn", "DoGIn", "LocalVarIn", "GaborIn",
+                "LBPH", "DoGH", "LocalVarH", "GaborH"],
 }
 FAMILIA_DE = {n: f for f, ns in FAMILIAS.items() for n in ns}
 
@@ -70,7 +72,7 @@ def main():
         seed = int(partes[-1].replace("seed_", ""))
         dataset, strategy = partes[-2], partes[-3]
 
-        with open(ruta) as f:
+        with open(ruta, encoding="utf-8") as f:
             individuos = json.load(f)
 
         # Promedio DENTRO de la corrida sobre su familia de casi-óptimos.

@@ -18,6 +18,9 @@ Tags disponibles:
     texture     -> LBP, DoG, Gabor (orientación y tamaño evolucionables),
                    varianza local (ventana evolucionable 5/7/9)
     texture_in  -> los mismos 4, pero SOLO sobre la imagen de entrada. Estrategia C1.
+    edge_h      -> los 4 de borde sobre la imagen de entrada, con salida edgeImage.
+    texture_h   -> los 4 de textura sobre un edgeImage, con salida filterData.
+                   Juntos forman la jerarquía imagen -> bordes -> textura (H).
     core       -> mínimo indispensable para que el pset sea válido
 """
 
@@ -30,7 +33,7 @@ import functionSet as fs
 import gp_tree
 import functionSet_extra as fx
 from strongGPDataType import (ndarray, kernelSize, histdata, filterData, poolingType,
-                              rawImage, gaborTheta, texSize)
+                              rawImage, gaborTheta, texSize, edgeImage)
 
 
 @dataclass(frozen=True)
@@ -132,6 +135,20 @@ CATALOG = [
     _P("DoGIn", fx.dog_abs, [rawImage], filterData, "texture_in"),
     _P("LocalVarIn", fx.local_variance, [rawImage, texSize], filterData, "texture_in"),
     _P("GaborIn", fx.gabor_mag, [rawImage, gaborTheta, texSize], filterData, "texture_in"),
+
+    # --- jerarquía bordes -> textura (Estrategia H) --------------------------
+    # Feedback del Avance 2 ("niveles jerárquicos"). Los bordes solo pueden
+    # aplicarse a la imagen de entrada y su salida (edgeImage) solo la puede
+    # consumir un operador de textura; la salida de la textura entra al resto
+    # del árbol. El nivel es opcional: una rama puede partir de Image0 como en A.
+    _P("SobelH", fs.sobel_filter, [rawImage], edgeImage, "edge_h"),
+    _P("LaplaceH", fs.laplacian_filter, [rawImage], edgeImage, "edge_h"),
+    _P("PrewittH", fs.prewitt_filter, [rawImage], edgeImage, "edge_h"),
+    _P("DiagonalH", fs.diagonal_filter, [rawImage], edgeImage, "edge_h"),
+    _P("LBPH", fx.lbp_image, [edgeImage], filterData, "texture_h"),
+    _P("DoGH", fx.dog_abs, [edgeImage], filterData, "texture_h"),
+    _P("LocalVarH", fx.local_variance, [edgeImage, texSize], filterData, "texture_h"),
+    _P("GaborH", fx.gabor_mag, [edgeImage, gaborTheta, texSize], filterData, "texture_h"),
 ]
 
 EPHEMERALS = [
@@ -216,9 +233,9 @@ def family_of(name):
     for fam in ("root", "pool", "conv", "agg", "rescale", "edge", "texture"):
         if fam in p.tags:
             return fam
-    if "edge_in" in p.tags:
+    if "edge_in" in p.tags or "edge_h" in p.tags:
         return "edge"
-    if "texture_in" in p.tags:
+    if "texture_in" in p.tags or "texture_h" in p.tags:
         return "texture"
     return None
 EPH_BY_NAME = {e.name: e for e in EPHEMERALS}

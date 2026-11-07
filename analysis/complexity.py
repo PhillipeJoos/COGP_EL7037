@@ -35,7 +35,8 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 
 COLORS = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
           "C1": "#2E8B8B", "D": "#A0459C",
-                   "Aw": "#7FA6D6", "Dw": "#C98BC5"}
+                   "Aw": "#7FA6D6", "Dw": "#C98BC5",
+                   "E": "#8C6D3F", "H": "#4E5B8F"}
 COMPLEJIDAD = ["tree_size", "tree_depth", "n_features"]
 DESEMPENO = ["test_accuracy", "train_fitness"]
 

@@ -1,6 +1,6 @@
 {
   "strategy": "A_mo",
-  "strategy_label": "Completa (COGP original) — multiobjetivo",
+  "strategy_label": "Completa (COGP original) â€” multiobjetivo",
   "dataset": "JAFFE",
   "seed": 13,
   "population": 500,

@@ -39,7 +39,8 @@ RESULTS = os.path.join(ROOT, "results")
 
 COLORS_STRATEGY = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
                    "C1": "#2E8B8B", "D": "#A0459C",
-                   "Aw": "#7FA6D6", "Dw": "#C98BC5"}
+                   "Aw": "#7FA6D6", "Dw": "#C98BC5",
+                   "E": "#8C6D3F", "H": "#4E5B8F"}
 COLORS_DATASET = {"FEI_1": "#3B6E8F", "JAFFE": "#D08A2E", "JAFFE_SI": "#7E57C2"}
 COLOR_DEFECTO = "#999999"
 

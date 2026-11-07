@@ -76,6 +76,8 @@ CNN-5 95.40 ± 1.30; JAFFE (otro split) COGP 86.41 ± 3.14, CNN-5 90.96 ± 2.68.
 | Otro dataset, más complejo | KTH (texturas, 10 clases): A, B, C, D × 3 semillas con `--svm-primal` |
 | Separar individuos en JAFFE | `JAFFE_SI`: 3 personas completas a test **y** fitness con CV agrupada por persona (`GroupKFold(5)`). Las 6 estrategias × 3 semillas |
 | Menos semillas | 3 por experimento nuevo |
+| Niveles jerárquicos (Av. 2) | Estrategia `H`: bordes solo sobre la imagen de entrada, textura solo sobre ese mapa de bordes, y su salida entra al resto del árbol. Nivel opcional. `operator_params.py` mide además si en `E` la textura aparece sobre bordes sin forzarlo |
+| Bordes y textura a la vez | Estrategia `E` (35 primitivas) |
 | Revisar pesos de la convolución | Estrategias `Aw` y `Dw` (= A y D) con filtros en -5..5 y una mutación que **sí** ajusta pesos (perturba 1–3 pesos en ±1). Los demás efímeros no se tocan, igual que en A/D. FEI_1 y JAFFE × 3 semillas. Más `analysis/conv_filters.py` |
 
 Pisos de píxeles (`scripts/pixel_baselines.py`, LinearSVC, test):
@@ -95,8 +97,10 @@ Hipótesis declaradas antes de correr:
 
 ### Pendiente
 
-1. **Correr los experimentos del Avance 3** (comandos abajo). Ninguno en el
-   PC principal de Phillipe.
+1. **Correr los experimentos del Avance 3** (comandos abajo; prioridades en
+   la página "Pruebas pendientes COGP"). Ninguno en el PC principal de
+   Phillipe. Núcleo: Dw, E y H en FEI_1 y JAFFE; JAFFE_SI con A, B, C, D;
+   KTH con B y C; CNN-5 en JAFFE_SI y KTH.
 2. **Multiobjetivo (Bruhn) — implementado, falta correr.** Estrategias
    `A_mo`, `B1_mo` y `C1_mo` (mismo pset que A, B1 y C1). NSGA-II como en la
    Tarea 2: torneo binario por rango y crowding (`selTournamentDCD`),
@@ -141,7 +145,7 @@ python run.py -s A -d JAFFE_SI --seeds 1 --population 50 --generations 5 --out-r
 
 # barridos (ajustar --workers a los núcleos físicos; repartir entre PCs)
 python run.py -s A B B1 C C1 D -d JAFFE_SI --seeds "1-3" --workers 8   # ~15-20 h
-python run.py -s Aw Dw -d FEI_1 JAFFE --seeds "1-3" --workers 8        # ~8 h
+python run.py -s Dw E H -d FEI_1 JAFFE --seeds "1-3" --workers 8      # ~12-18 h
 python run.py -s A B C D -d KTH --seeds "1-3" --svm-primal --workers 8 # ~60 h
 
 # baselines
@@ -283,6 +287,8 @@ python scripts/cnn_baseline.py -d FEI_1 JAFFE --seeds "1-30"   # como el paper (
 | D | 5 | Solo Root2-4, MaxP, Conv |
 | Aw | 19 | A con pesos de convolución v2 (-5..5 y mutación de ajuste fino) |
 | Dw | 5 | D con pesos de convolución v2 |
+| E | 35 | A + bordes + textura en cualquier capa: qué familia se adopta cuando compiten |
+| H | 27 | A + jerarquía opcional imagen → bordes → textura (tipo `edgeImage`; orden forzado) |
 
 `Gabor` evoluciona su orientación (0, 45, 90, 135°) y el lado de su kernel
 (5, 7, 9); `LocalVar`, el lado de su ventana (5, 7, 9).

@@ -49,7 +49,8 @@ RESULTS = os.path.join(ROOT, "results")
 # figuras del informe sean consistentes entre si.
 COLORS = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
           "C1": "#2E8B8B", "D": "#A0459C",
-                   "Aw": "#7FA6D6", "Dw": "#C98BC5"}
+                   "Aw": "#7FA6D6", "Dw": "#C98BC5",
+                   "E": "#8C6D3F", "H": "#4E5B8F"}
 
 
 def cargar_logbook(run_dir):

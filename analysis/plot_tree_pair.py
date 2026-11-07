@@ -54,6 +54,8 @@ FAMILIA_DE = {
     "LBP": "texture", "LBPF": "texture", "DoG": "texture", "DoGF": "texture",
     "LocalVar": "texture", "LocalVarF": "texture", "Gabor": "texture", "GaborF": "texture",
     "LBPIn": "texture", "DoGIn": "texture", "LocalVarIn": "texture", "GaborIn": "texture",
+    "SobelH": "edge", "LaplaceH": "edge", "PrewittH": "edge", "DiagonalH": "edge",
+    "LBPH": "texture", "DoGH": "texture", "LocalVarH": "texture", "GaborH": "texture",
 }
 
 
@@ -93,7 +95,7 @@ def hierarchy_pos(G, root=0, width=1.0, vert_gap=0.18, vert_loc=0.0, xcenter=0.5
 
 
 def draw_one(ax, run_dir):
-    with open(os.path.join(run_dir, "metrics.json")) as f:
+    with open(os.path.join(run_dir, "metrics.json"), encoding="utf-8") as f:
         m = json.load(f)
     arbol = m["best_tree"]
     G, labels, colors = build_graph(arbol["nodes"], arbol["arities"])

@@ -25,7 +25,7 @@ RESULTS = os.path.join(ROOT, "results")
 def load_runs():
     filas = []
     for ruta in sorted(glob.glob(os.path.join(RESULTS, "*", "*", "seed_*", "metrics.json"))):
-        with open(ruta) as f:
+        with open(ruta, encoding="utf-8") as f:
             m = json.load(f)
         filas.append({
             "strategy": m["strategy"],

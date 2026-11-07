@@ -43,9 +43,11 @@ FAMILIAS = {
     "rescale": ["Abs", "AbsF", "Sqrt", "SqrtF", "Relu", "ReluF"],
     "edge": ["SobelFilter", "SobelFilterF", "LaplaceFilter", "LaplaceFilterF",
              "PrewittFilter", "PrewittFilterF", "DiagonalFilter", "DiagonalFilterF",
-             "SobelIn", "LaplaceIn", "PrewittIn", "DiagonalIn"],
+             "SobelIn", "LaplaceIn", "PrewittIn", "DiagonalIn",
+             "SobelH", "LaplaceH", "PrewittH", "DiagonalH"],
     "texture": ["LBP", "LBPF", "DoG", "DoGF", "LocalVar", "LocalVarF", "Gabor", "GaborF",
-                "LBPIn", "DoGIn", "LocalVarIn", "GaborIn"],
+                "LBPIn", "DoGIn", "LocalVarIn", "GaborIn",
+                "LBPH", "DoGH", "LocalVarH", "GaborH"],
 }
 FAMILIA_DE = {n: f for f, ns in FAMILIAS.items() for n in ns}
 
@@ -53,7 +55,7 @@ FAMILIA_DE = {n: f for f, ns in FAMILIAS.items() for n in ns}
 def load():
     corridas = []
     for ruta in sorted(glob.glob(os.path.join(RESULTS, "*", "*", "seed_*", "metrics.json"))):
-        with open(ruta) as f:
+        with open(ruta, encoding="utf-8") as f:
             corridas.append(json.load(f))
     if not corridas:
         raise SystemExit(f"No encontré metrics.json bajo {RESULTS}")

@@ -32,7 +32,8 @@ RESULTS = os.path.join(ROOT, "results")
 # Paleta validada (CVD y separación) para A/B/B1; misma en todas las figuras.
 COLORS = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
           "C1": "#2E8B8B", "D": "#A0459C",
-                   "Aw": "#7FA6D6", "Dw": "#C98BC5"}
+                   "Aw": "#7FA6D6", "Dw": "#C98BC5",
+                   "E": "#8C6D3F", "H": "#4E5B8F"}
 INK, MUTED, GRID = "#222222", "#6b6b6b", "#e3e3e3"
 
 # Tabla V de Bi et al. (2019): media de COGP en test.
