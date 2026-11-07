@@ -31,3 +31,7 @@ results_local/
 # KTH-TIPS: licencia sin revisar; cada PC genera los .npy con scripts/prepare_kth.py
 data/KTH_raw/
 data/KTH/
+
+# Entornos virtuales de Python (cada PC instala con requirements.txt)
+.venv/
+venv/
