@@ -27,6 +27,7 @@ from typing import Callable, Tuple, FrozenSet, Any
 import numpy as np
 
 import functionSet as fs
+import gp_tree
 import functionSet_extra as fx
 from strongGPDataType import (ndarray, kernelSize, histdata, filterData, poolingType,
                               rawImage, gaborTheta, texSize)
@@ -146,15 +147,59 @@ EPHEMERALS = [
 BY_NAME = {p.name: p for p in CATALOG}
 
 
-def ephemerals_for(prims):
+# Generador de filtros corregido (rango -5..5), para conv_weights = "v2". Mismos
+# nombres que los originales para que los .pickle se lean igual en analysis/.
+EPHEMERALS_CONV_V2 = {
+    f"filters{k}": Eph(f"filters{k}", (lambda k=k: fs.random_filters_v2(k)), ndarray,
+                       frozenset({"conv"}))
+    for k in (3, 5, 7)
+}
+
+
+def ephemerals_for(prims, conv_weights=None):
     """Efímeros a registrar en el pset de una estrategia.
 
     Los de siempre (float, filtros, kernelSize) entran en todas, como en el
     código original. 'theta' y 'winSize' entran SOLO si alguna primitiva
     seleccionada pide su tipo: así los psets de A, B, B1 y D quedan idénticos a los de las
-    corridas ya hechas."""
+    corridas ya hechas. Con conv_weights = "v2" los filtros usan el generador
+    corregido."""
     usados = {t for p in prims for t in p.in_types}
-    return [e for e in EPHEMERALS if "texture" not in e.tags or e.ret_type in usados]
+    ephs = [e for e in EPHEMERALS if "texture" not in e.tags or e.ret_type in usados]
+    if conv_weights == "v2":
+        ephs = [EPHEMERALS_CONV_V2.get(e.name, e) for e in ephs]
+    elif conv_weights is not None:
+        raise ValueError(f"conv_weights desconocido: {conv_weights!r}")
+    return ephs
+
+
+def mut_ephemeral_v2(individual, n_max=3, paso=1, lo=-5, hi=5):
+    """Mutación de efímeros para conv_weights = "v2".
+
+    OJO: en A-D, toolbox.mutate_eph = gp.mutEphemeral NO hace nada. DEAP solo
+    reconoce efímeros creados con su metaclase, y gp_tree (copiado del repo
+    original) los crea con type(); se verificó que no cambia ningún árbol.
+
+    Esta versión sí muta, pero SOLO los filtros: a cada filtro le perturba de 1
+    a n_max pesos al azar en +-paso, dentro de [lo, hi] (si el paso se saldría
+    del rango, va en la dirección contraria). Los efímeros escalares (n1/n2,
+    kernel, theta, winSize) quedan igual, como en A-D, para que Aw/Dw difieran
+    de A/D solo en los pesos de la convolución. No cambia la estructura."""
+    for i, node in enumerate(individual):
+        if not (isinstance(node, gp_tree.Ephemeral) and node.ret is ndarray
+                and isinstance(node.value, list)):
+            continue
+        pesos = list(node.value)
+        for j in np.random.choice(len(pesos), size=np.random.randint(1, n_max + 1),
+                                  replace=False):
+            d = paso if np.random.random() < 0.5 else -paso
+            if not lo <= pesos[j] + d <= hi:
+                d = -d
+            pesos[j] = int(pesos[j] + d)
+        nuevo = type(node)()
+        nuevo.value, nuevo.name = pesos, str(pesos)
+        individual[i] = nuevo
+    return individual,
 
 
 def uses_raw_input(prims):

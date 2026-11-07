@@ -1,0 +1,25 @@
+dataset,escalado,metodo,cv,test
+FEI_1,paper (/255),LinearSVC,88.0,90.0
+FEI_1,paper (/255),KNN (k=1),23.33,32.0
+FEI_1,paper (/255),LR,88.0,92.0
+FEI_1,COGP (MinMax),LinearSVC,94.0,94.0
+FEI_1,COGP (MinMax),KNN (k=1),26.67,30.0
+FEI_1,COGP (MinMax),LR,93.33,98.0
+JAFFE,paper (/255),LinearSVC,72.14,93.15
+JAFFE,paper (/255),KNN (k=1),58.57,79.45
+JAFFE,paper (/255),LR,64.29,84.93
+JAFFE,COGP (MinMax),LinearSVC,70.71,93.15
+JAFFE,COGP (MinMax),KNN (k=1),59.29,78.08
+JAFFE,COGP (MinMax),LR,66.43,87.67
+JAFFE_SI,paper (/255),LinearSVC,35.2,45.31
+JAFFE_SI,paper (/255),KNN (k=1),25.62,21.88
+JAFFE_SI,paper (/255),LR,35.8,45.31
+JAFFE_SI,COGP (MinMax),LinearSVC,30.69,37.5
+JAFFE_SI,COGP (MinMax),KNN (k=1),27.8,21.88
+JAFFE_SI,COGP (MinMax),LR,35.36,39.06
+KTH,paper (/255),LinearSVC,42.29,41.21
+KTH,paper (/255),KNN (k=1),35.63,32.42
+KTH,paper (/255),LR,50.21,51.52
+KTH,COGP (MinMax),LinearSVC,41.88,41.21
+KTH,COGP (MinMax),KNN (k=1),35.63,32.42
+KTH,COGP (MinMax),LR,49.58,48.79

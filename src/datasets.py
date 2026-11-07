@@ -27,7 +27,10 @@ DATASETS = {
     "FEI_2": {"prefix": "f2", "n_classes": 2, "image_size": (60, 40)},
     "JAFFE": {"prefix": "jaffe", "n_classes": 7, "image_size": (32, 32)},
     # JAFFE con split independiente del sujeto (scripts/prepare_jaffe.py --por-persona)
-    "JAFFE_SI": {"prefix": "jaffe_si", "n_classes": 7, "image_size": (32, 32)},
+    # cv_groups: el fitness usa CV agrupada por persona (GroupKFold), para que
+    # la evolución tampoco vea a la misma persona en entrenamiento y validación.
+    "JAFFE_SI": {"prefix": "jaffe_si", "n_classes": 7, "image_size": (32, 32),
+                 "cv_groups": True},
     "ORL": {"prefix": "orl", "n_classes": 40, "image_size": (50, 55)},
     "KTH": {"prefix": "kth", "n_classes": 10, "image_size": (50, 50)},
     "VGDB": {"prefix": "vgdb", "n_classes": 2, "image_size": (50, 50)},
@@ -83,6 +86,17 @@ def load(name):
                 f"escala de grises. Convierte a gris antes de guardar el .npy."
             )
     return x_train, y_train, x_test, y_test
+
+
+def load_groups(name):
+    """Grupo (persona) de cada imagen de train, o None si el dataset no usa CV
+    agrupada. Lo genera scripts/prepare_jaffe.py junto a los .npy."""
+    if not DATASETS[name].get("cv_groups"):
+        return None
+    ruta = os.path.join(path_of(name), DATASETS[name]["prefix"] + "_train_groups.npy")
+    if not os.path.exists(ruta):
+        raise FileNotFoundError(f"{name} usa CV agrupada y falta {ruta}")
+    return np.load(ruta, allow_pickle=False)
 
 
 def prepare_dataset(name, images, labels, split="train"):

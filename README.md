@@ -2,7 +2,7 @@
 
 Estructura del proyecto para comparar las estrategias A, B, B1, C, C1 y D sobre varios datasets.
 
-## Estado del proyecto (2026-10-16)
+## Estado del proyecto (2026-11-07)
 
 ### Corridas completas
 
@@ -54,32 +54,53 @@ CNN-5 95.40 ± 1.30; JAFFE (otro split) COGP 86.41 ± 3.14, CNN-5 90.96 ± 2.68.
 
 - Tests entre estrategias **no pareados** (`analysis/stats.py`): la misma
   semilla no da la misma población inicial con primitivas distintas.
-- El núcleo evolutivo es el del repo original sin cambios, incluidas dos
-  particularidades suyas: la mutación puede generar árboles con `Root`
-  anidados, y las tasas efectivas de cruce/mutación son ~80/20, no 0.5/0.49.
-  Se declaran en la metodología; no se corrigen.
+- El núcleo evolutivo de A–D es el del repo original sin cambios, con sus
+  particularidades (se declaran en la metodología, no se corrigen):
+  - la mutación de subárbol puede generar árboles con `Root` anidados;
+  - **la "mutación de efímeros" no hace nada**: `gp.mutEphemeral` de DEAP no
+    reconoce los efímeros que crea `gp_tree.py` (copiado del original), así
+    que ~20% de los hijos son copias. Los pesos de los filtros, n1/n2 y los
+    tamaños de pooling nunca se ajustan: solo cambian por mutación de
+    subárbol o cruzamiento;
+  - `random_filters` usa `randint(-5, 5)`: pesos en -5..4, nunca 5 (el paper
+    dice -5..5).
 - JAFFE y KTH no van al repo. Antes de mezclar corridas de dos PC, comparar
   hashes (`Get-FileHash data\<DATASET>\*.npy`).
 - `run.py` usa 50 generaciones por defecto desde el 2026-10-16 (antes 35).
+- Experimentos nuevos (desde el Avance 3): **3 semillas (1, 2, 3)**.
+
+### Feedback del Avance 3 y qué se implementó (2026-11-07)
+
+| Feedback | Respuesta |
+|---|---|
+| Otro dataset, más complejo | KTH (texturas, 10 clases): A, B, C, D × 3 semillas con `--svm-primal` |
+| Separar individuos en JAFFE | `JAFFE_SI`: 3 personas completas a test **y** fitness con CV agrupada por persona (`GroupKFold(5)`). Las 6 estrategias × 3 semillas |
+| Menos semillas | 3 por experimento nuevo |
+| Revisar pesos de la convolución | Estrategias `Aw` y `Dw` (= A y D) con filtros en -5..5 y una mutación que **sí** ajusta pesos (perturba 1–3 pesos en ±1). Los demás efímeros no se tocan, igual que en A/D. FEI_1 y JAFFE × 3 semillas. Más `analysis/conv_filters.py` |
+
+Pisos de píxeles (`scripts/pixel_baselines.py`, LinearSVC, test):
+FEI_1 90.0 / 94.0 (config. paper / pipeline COGP), JAFFE 93.2, **JAFFE_SI
+45.3 / 37.5**, **KTH 41.2**. JAFFE_SI y KTH dejan margen real para ver
+diferencias.
+
+Hipótesis declaradas antes de correr:
+- **KTH:** en textura se espera mayor adopción y beneficio de la familia de
+  textura (C sobre B). Riesgo: COGP aplana mapas que dependen de la posición.
+  Referencias del paper: COGP 78.49 ± 2.15, CNN-5 82.56, LBP+SVM 82.71.
+- **JAFFE_SI:** sin "gemelos", el test debería caer mucho y las estrategias
+  podrían separarse.
+- **Aw/Dw:** si ajustar los pesos ayuda, Dw debería superar a D (D es ~66%
+  convolución); la prueba de `conv_filters.py --azar` dice si los pesos
+  evolucionados importan.
 
 ### Pendiente
 
-1. **Multiobjetivo (Bruhn).** Usar un nombre de estrategia propio (p. ej.
-   `A_mo`), guardar el frente de Pareto aparte y reutilizar `varAnd` sin
-   cambios. Comparar con rank-sum.
-2. **KTH (textura, 10 clases, 480/330).** Preparado con
-   `scripts/prepare_kth.py` (hashes: `kth_train_data.npy` 43F0F978AEFE3B14,
-   `kth_test_data.npy` 3E0C40A2C350D9E5). Una corrida completa cuesta 10–15 h
-   con el SVM por defecto (el 97% del tiempo es el SVM: 10 clases y no
-   converge). Con `--svm-primal` (mismo modelo, solver primal) baja a ~40% del
-   tiempo; si se usa, declararlo y usarlo en todas las estrategias de KTH.
-   Alcance sugerido: A, B1 y C1 con 5 semillas. Hipótesis a declarar antes de
-   ver resultados: en textura se espera mayor adopción y beneficio de la
-   familia de textura. Referencias del paper: COGP 78.49 ± 2.15, CNN-5 82.56 ±
-   1.87, LBP+SVM 82.71, SVM píxeles 44.59.
-3. **Opcionales** (si hay tiempo): más semillas en FEI_1; estrategia con
-   bordes y textura juntos en la entrada; `JAFFE_SI` como chequeo del split;
-   `ramas_del_arbol` recursivo en `Root` anidados (afecta 5 de 84 corridas).
+1. **Correr los experimentos del Avance 3** (comandos abajo). Ninguno en el
+   PC principal de Phillipe.
+2. **Multiobjetivo (Bruhn).** Nombre de estrategia propio (p. ej. `A_mo`),
+   frente de Pareto aparte, `varAnd` sin cambios. Comparar con rank-sum.
+3. **Opcionales:** `ramas_del_arbol` recursivo en `Root` anidados (afecta 5 de
+   84 corridas); estrategia con bordes y textura juntos en la entrada.
 
 ### Comandos para seguir en otro PC
 
@@ -88,20 +109,31 @@ git pull
 pip install -r requirements.txt
 $env:OMP_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1
 
-# KTH: copiar las 10 carpetas de KTH-TIPS a data\KTH_raw\ y generar los .npy
+# datasets locales: copiar los .tiff de JAFFE a data\JAFFE\ y KTH-TIPS a data\KTH_raw\
+python scripts/prepare_jaffe.py
+python scripts/prepare_jaffe.py --por-persona --seed 1 --n-test-posers 3
 python scripts/prepare_kth.py
 Get-FileHash data\KTH\kth_*_data.npy | Format-Table Hash, Path
 
-# prueba corta y luego el barrido (ajustar --workers a los núcleos físicos)
-python run.py -s A C1 -d KTH --seeds 1 --population 50 --generations 5 --svm-primal --out-root results_smoke
-python run.py -s A B1 C1 -d KTH --seeds "1-5" --svm-primal --workers 8
+# pruebas cortas (un par de minutos)
+python run.py -s Aw Dw -d FEI_1 --seeds 1 --population 50 --generations 5 --out-root results_smoke
+python run.py -s A -d JAFFE_SI --seeds 1 --population 50 --generations 5 --out-root results_smoke
 
-# análisis (un solo hilo, minutos)
+# barridos (ajustar --workers a los núcleos físicos; repartir entre PCs)
+python run.py -s A B B1 C C1 D -d JAFFE_SI --seeds "1-3" --workers 8   # ~15-20 h
+python run.py -s Aw Dw -d FEI_1 JAFFE --seeds "1-3" --workers 8        # ~8 h
+python run.py -s A B C D -d KTH --seeds "1-3" --svm-primal --workers 8 # ~60 h
+
+# baselines
+python scripts/pixel_baselines.py -d FEI_1 JAFFE JAFFE_SI KTH
+python scripts/cnn_baseline.py -d JAFFE_SI KTH --seeds "1-30"
+
+# análisis (un solo hilo)
 python analysis/collect.py
+python analysis/stats.py -d JAFFE_SI --ref A
 python analysis/stats.py -d KTH --ref A
-python analysis/extract_hof.py; python analysis/family_usage_hof.py
-python analysis/operator_params.py
-python analysis/plot_metrics.py --strategies A B B1 C C1 D -d FEI_1 JAFFE -o results/metricas_todas.png
+python analysis/extract_hof.py; python analysis/family_usage_hof.py; python analysis/operator_params.py
+python analysis/conv_filters.py --azar 20 -s A D Aw Dw -d FEI_1 JAFFE   # ~30 min
 ```
 
 Figuras listas para la presentación en `results/`: `metricas_todas.png`,
@@ -229,6 +261,8 @@ python scripts/cnn_baseline.py -d FEI_1 JAFFE --seeds "1-30"   # como el paper (
 | C | 27 | A + textura (LBP, DoG, Gabor, LocalVar) en cualquier capa |
 | C1 | 23 | A + los 4 de textura solo sobre la imagen de entrada |
 | D | 5 | Solo Root2-4, MaxP, Conv |
+| Aw | 19 | A con pesos de convolución v2 (-5..5 y mutación de ajuste fino) |
+| Dw | 5 | D con pesos de convolución v2 |
 
 `Gabor` evoluciona su orientación (0, 45, 90, 135°) y el lado de su kernel
 (5, 7, 9); `LocalVar`, el lado de su ventana (5, 7, 9).

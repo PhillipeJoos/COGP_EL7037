@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from deap import base, creator, tools, gp
 from sklearn.exceptions import ConvergenceWarning
-from sklearn.model_selection import cross_val_score
+from sklearn.model_selection import GroupKFold, cross_val_score
 from sklearn.svm import LinearSVC
 from sklearn import preprocessing
 
@@ -82,6 +82,11 @@ CKPT = os.path.join(OUT_DIR, "checkpoint.pickle")
 # Datos
 # ---------------------------------------------------------------------------
 x_train, y_train, x_test, y_test = datasets.load(DATASET)
+# CV agrupada por persona (JAFFE_SI): ninguna persona queda a ambos lados de
+# un fold. En el resto, cv=5 como el original.
+g_train = datasets.load_groups(DATASET)
+CV = GroupKFold(n_splits=5) if g_train is not None else 5
+CV_DESC = "GroupKFold(5) por persona" if g_train is not None else "5 folds estratificados"
 
 # ---------------------------------------------------------------------------
 # Primitive set según la estrategia
@@ -93,7 +98,8 @@ prims = primitives.select(
     include=spec.get("include"),
     exclude=spec.get("exclude"),
 )
-ephs = primitives.ephemerals_for(prims)
+CONV_WEIGHTS = spec.get("conv_weights")
+ephs = primitives.ephemerals_for(prims, CONV_WEIGHTS)
 
 problemas = primitives.validate(prims, ephs)
 if problemas:
@@ -167,7 +173,8 @@ def evalTrain(individual):
         # esto, el mismo árbol podía recibir fitness distintos en workers
         # distintos y la corrida no era reproducible.
         lsvm = nuevo_svm()
-        accuracy = round(100 * cross_val_score(lsvm, train_norm, y_train, cv=5).mean(), 2)
+        accuracy = round(100 * cross_val_score(lsvm, train_norm, y_train, cv=CV,
+                                               groups=g_train).mean(), 2)
     except Exception:
         accuracy = 0
     return accuracy,
@@ -205,7 +212,10 @@ def cxOnePoint_det(ind1, ind2):
 toolbox.register("mate", cxOnePoint_det)
 toolbox.register("expr_mut", gp_restrict.genFull, min_=0, max_=6)
 toolbox.register("mutate", gp.mutUniform, expr=toolbox.expr_mut, pset=pset)
-toolbox.register("mutate_eph", gp.mutEphemeral, mode="all")
+if CONV_WEIGHTS == "v2":
+    toolbox.register("mutate_eph", primitives.mut_ephemeral_v2)
+else:
+    toolbox.register("mutate_eph", gp.mutEphemeral, mode="all")
 toolbox.decorate("mate", gp.staticLimit(key=operator.attrgetter("height"), max_value=MAX_DEPTH))
 toolbox.decorate("mutate", gp.staticLimit(key=operator.attrgetter("height"), max_value=MAX_DEPTH))
 
@@ -347,6 +357,8 @@ def main():
         "train_time_s": train_time,   # wall clock, acumulado si se reanudó
         "resumed_from_gen": gen_reanudada,
         "svm": "LinearSVC(dual=False)" if SVM_PRIMAL else "LinearSVC",
+        "cv": CV_DESC,
+        "conv_weights": CONV_WEIGHTS or "original",
         "backend": BACKEND,
         "workers": WORKERS if BACKEND != "serial" else 1,
         "test_time_s": test_time,

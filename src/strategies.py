@@ -51,6 +51,22 @@ STRATEGIES = {
         "exclude": ["Root1"],
         "description": "Solo Root2-4, MaxP y Conv: sin agregación, sin reescalado, sin ZMaxP.",
     },
+    # Variantes con la generación de pesos de la convolución corregida
+    # (feedback del Avance 3): rango -5..5 y mutación que ajusta pesos en vez
+    # de re-sortear el filtro. Mismas primitivas que A y D.
+    "Aw": {
+        "label": "Completa, pesos de convolución v2",
+        "exclude_tags": ["edge", "edge_in", "texture", "texture_in"],
+        "conv_weights": "v2",
+        "description": "A con filtros en {-5..5} y mutación de ajuste fino de pesos.",
+    },
+    "Dw": {
+        "label": "Restringida, pesos de convolución v2",
+        "include_tags": ["core"],
+        "exclude": ["Root1"],
+        "conv_weights": "v2",
+        "description": "D con filtros en {-5..5} y mutación de ajuste fino de pesos.",
+    },
     # Variantes 'puras' útiles si quieres separar el efecto "agregar operadores"
     # del efecto "sesgar el espacio de búsqueda". Opcionales.
     "B_only": {

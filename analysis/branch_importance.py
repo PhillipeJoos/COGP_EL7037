@@ -71,7 +71,8 @@ from strongGPDataType import filterData, histdata, rawImage  # noqa: E402
 # Paleta de la presentacion (misma que el grafico de composicion por familia
 # de operadores): A en rosa, B en azul.
 COLORES_ESTRATEGIA = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
-                      "C1": "#2E8B8B", "D": "#A0459C"}
+                      "C1": "#2E8B8B", "D": "#A0459C",
+                   "Aw": "#7FA6D6", "Dw": "#C98BC5"}
 COLOR_DEFECTO = "#cccccc"
 
 # Igual que experiment.py: las clases de DEAP se crean UNA vez por proceso,
@@ -100,7 +101,7 @@ def pset_toolbox_de(estrategia):
         include_tags=spec.get("include_tags"), exclude_tags=spec.get("exclude_tags"),
         include=spec.get("include"), exclude=spec.get("exclude"),
     )
-    ephs = primitives.ephemerals_for(prims)
+    ephs = primitives.ephemerals_for(prims, spec.get("conv_weights"))
     problemas = primitives.validate(prims, ephs)
     if problemas:
         raise SystemExit(f"pset inválido para estrategia '{estrategia}': {problemas}")

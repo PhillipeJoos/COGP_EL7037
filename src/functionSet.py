@@ -119,6 +119,13 @@ def random_filters(filter_size):
     return filters
 
 
+def random_filters_v2(filter_size):
+    """Como random_filters, pero con el rango que declara el paper (Tabla II):
+    enteros en {-5, ..., 5}. El original usa randint(-5, 5), que excluye el 5.
+    Solo lo usan las estrategias con conv_weights = "v2" (Aw, Dw)."""
+    return [int(v) for v in numpy.random.randint(-5, 6, size=filter_size * filter_size)]
+
+
 def root_conVector2(img1, img2):
     image1=conVector(img1)
     image2=conVector(img2)
