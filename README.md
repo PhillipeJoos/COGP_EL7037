@@ -97,8 +97,28 @@ Hipótesis declaradas antes de correr:
 
 1. **Correr los experimentos del Avance 3** (comandos abajo). Ninguno en el
    PC principal de Phillipe.
-2. **Multiobjetivo (Bruhn).** Nombre de estrategia propio (p. ej. `A_mo`),
-   frente de Pareto aparte, `varAnd` sin cambios. Comparar con rank-sum.
+2. **Multiobjetivo (Bruhn) — implementado, falta correr.** Estrategias
+   `A_mo`, `B1_mo` y `C1_mo` (mismo pset que A, B1 y C1). NSGA-II como en la
+   Tarea 2: torneo binario por rango y crowding (`selTournamentDCD`),
+   `varAnd` sin cambios y reemplazo (μ+λ) con `selNSGA2` (`eaNSGA2` en
+   `evalGP.py`). Objetivos: accuracy de CV (max) y nº de nodos (min).
+   Diferencia declarada: el reemplazo pasa de generacional con 1% de élite a
+   (μ+λ). Individuo para test (criterio principal, fijado antes de correr):
+   mayor accuracy de CV, desempate por menos nodos (= `hof[0]`). Se guardan
+   además todo el frente final con el test de cada punto y los criterios
+   `compact` (menos nodos con accuracy ≥ máx − 1 pp, `COGP_MO_DELTA`) y
+   `knee`, en `metrics.json["multiobjective"]` y `pareto_front.pickle`.
+   Control `A_nsga`: mismo bucle NSGA-II con un solo objetivo (accuracy).
+   `A_mo` vs `A_nsga` aísla el objetivo de tamaño; `A_nsga` vs `A` aísla el
+   cambio de algoritmo (torneo 7 + 1% élite -> torneo binario + μ+λ).
+   Eliminación de duplicados en el espacio de objetivos en el reemplazo
+   (`selNSGA2_sin_duplicados`): sin ella la población colapsaba en ~7
+   generaciones a copias de 2-5 puntos (todos en el frente 1) y la búsqueda
+   se detenía, tanto en `A_mo` como en `A_nsga`. Esas corridas quedan en
+   `results_descartados/sin_dedup/` como evidencia. `pop_objetivos.jsonl`
+   guarda los objetivos de la población por generación (evolución del frente).
+   La población debe ser múltiplo de 4. Comparar con rank-sum contra A, B1 y
+   C1, e hipervolumen entre las *_mo (referencia común, en el análisis).
 3. **Opcionales:** `ramas_del_arbol` recursivo en `Root` anidados (afecta 5 de
    84 corridas); estrategia con bordes y textura juntos en la entrada.
 

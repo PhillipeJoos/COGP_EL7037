@@ -108,6 +108,19 @@ if problemas:
         + "\n  - ".join(problemas)
     )
 
+# Estrategias *_mo: NSGA-II con objetivos (accuracy de CV, nº de nodos).
+MO = bool(spec.get("multiobjective", False))
+# Bucle NSGA-II: las *_mo y el control A_nsga (NSGA-II con un solo objetivo).
+NSGA_LOOP = MO or bool(spec.get("nsga_loop", False))
+# Criterio "compacto": el árbol más chico del frente cuyo accuracy de CV esté
+# a lo más MO_DELTA puntos porcentuales del mejor. Solo se reporta; el
+# individuo principal (el que va a test_accuracy) es el de mayor accuracy.
+MO_DELTA = float(os.environ.get("COGP_MO_DELTA", "1.0"))
+if NSGA_LOOP and POPULATION % 4 != 0:
+    raise SystemExit(
+        f"NSGA-II necesita una población múltiplo de 4 (selTournamentDCD) y "
+        f"pediste {POPULATION}. Usa p.ej. {POPULATION - POPULATION % 4 + 4}.")
+
 # Si la estrategia tiene primitivas que piden la imagen CRUDA (B1), el árbol
 # recibe dos argumentos: 'grey' (filterData, lo de siempre) y 'raw'
 # (rawImage). Ambos son la misma imagen; la diferencia es solo de TIPO, y es
@@ -127,8 +140,16 @@ for e in ephs:
 # ---------------------------------------------------------------------------
 # Toolbox
 # ---------------------------------------------------------------------------
-creator.create("FitnessMax", base.Fitness, weights=(1.0,))
-creator.create("Individual", gp.PrimitiveTree, fitness=creator.FitnessMax)
+if MO:
+    # (maximizar accuracy, minimizar nodos). DEAP compara fitness de forma
+    # lexicográfica en HallOfFame/selBest: primero accuracy y, a igual
+    # accuracy, el árbol más chico. Por eso hof[0] es justamente el criterio
+    # principal (mayor accuracy, desempate por menor tamaño).
+    creator.create("FitnessMulti", base.Fitness, weights=(1.0, -1.0))
+    creator.create("Individual", gp.PrimitiveTree, fitness=creator.FitnessMulti)
+else:
+    creator.create("FitnessMax", base.Fitness, weights=(1.0,))
+    creator.create("Individual", gp.PrimitiveTree, fitness=creator.FitnessMax)
 
 toolbox = base.Toolbox()
 toolbox.register("expr", gp_restrict.genHalfAndHalfMD, pset=pset,
@@ -177,11 +198,20 @@ def evalTrain(individual):
                                                groups=g_train).mean(), 2)
     except Exception:
         accuracy = 0
+    if MO:
+        return accuracy, len(individual)
     return accuracy,
 
 
 toolbox.register("evaluate", evalTrain)
-toolbox.register("select", tools.selTournament, tournsize=7)
+if NSGA_LOOP:
+    # Torneo binario con <_n (rango, luego crowding) y reemplazo (mu+lambda).
+    toolbox.register("select", tools.selTournamentDCD)
+    # selNSGA2 con eliminación de duplicados en el espacio de objetivos
+    # (sin esto la población colapsaba a copias de 2-5 puntos; ver evalGP).
+    toolbox.register("select_env", evalGP.selNSGA2_sin_duplicados)
+else:
+    toolbox.register("select", tools.selTournament, tournsize=7)
 toolbox.register("selectElitism", tools.selBest)
 def cxOnePoint_det(ind1, ind2):
     """gp.cxOnePoint de DEAP con UN cambio: los tipos comunes se ordenan por
@@ -242,6 +272,79 @@ def tree_summary(individual):
     }
 
 
+def analizar_frente(pop, principal):
+    """Frente de Pareto de la población final + test de cada punto.
+
+    Con NSGA-II (mu+lambda) el frente final contiene lo mejor encontrado: el
+    extremo de mayor accuracy nunca se pierde (crowding infinito). Varios
+    árboles distintos pueden caer en el mismo punto (accuracy, nodos); se
+    evalúa UNO por punto (el principal si cae ahí, si no el primero por
+    expresión, para que sea determinista) y se guarda cuántos había.
+
+    Criterios (fijados antes de ver resultados):
+      - max_acc (PRINCIPAL): mayor accuracy de CV; a igualdad, menos nodos.
+        Es hof[0] y es el que va a test_accuracy y best_tree.
+      - compact: el de menos nodos con accuracy >= max - MO_DELTA.
+      - knee: con ambos objetivos normalizados al rango del frente, el punto
+        más alejado de la recta entre los dos extremos.
+    """
+    frente = tools.sortNondominated(pop, len(pop), first_front_only=True)[0]
+    por_punto = {}
+    for ind in frente:
+        por_punto.setdefault(tuple(ind.fitness.values), []).append(ind)
+    clave_p = tuple(principal.fitness.values)
+    if clave_p not in por_punto:
+        logging.warning("hof[0] %s no está en el frente final; se agrega", clave_p)
+        por_punto[clave_p] = [principal]
+
+    puntos = []
+    for (acc, size), inds in sorted(por_punto.items(), key=lambda kv: kv[0][1]):
+        if (acc, size) == clave_p:
+            rep_ind = principal
+        else:
+            rep_ind = sorted(inds, key=str)[0]
+        train_tf, _, _, _, test_acc = evalTest(toolbox, rep_ind, x_train, y_train,
+                                               x_test, y_test, svm=nuevo_svm())
+        info = tree_summary(rep_ind)
+        info.update({
+            "train_fitness": acc,
+            "test_accuracy": float(test_acc),
+            "n_features": int(train_tf.shape[1]),
+            "n_trees_same_point": len(inds),
+        })
+        puntos.append((rep_ind, info))
+
+    accs = [p[1]["train_fitness"] for p in puntos]
+    sizes = [p[1]["size"] for p in puntos]
+    i_max = next(i for i, p in enumerate(puntos) if p[0] is principal)
+    acc_max = max(accs)
+    i_compact = min((i for i in range(len(puntos)) if accs[i] >= acc_max - MO_DELTA),
+                    key=lambda i: sizes[i])
+    if len(puntos) >= 3 and max(sizes) > min(sizes) and acc_max > min(accs):
+        # x: nodos normalizados (0 = el más chico); y: pérdida de accuracy
+        # normalizada (0 = el mejor). Los extremos quedan en (0,1) y (1,0); la
+        # distancia a esa recta es proporcional a 1 - x - y.
+        xs = [(s - min(sizes)) / (max(sizes) - min(sizes)) for s in sizes]
+        ys = [(acc_max - a) / (acc_max - min(accs)) for a in accs]
+        i_knee = max(range(len(puntos)), key=lambda i: 1 - xs[i] - ys[i])
+    else:
+        i_knee = i_max
+
+    with open(os.path.join(OUT_DIR, "pareto_front.pickle"), "wb") as f:
+        pickle.dump([p[0] for p in puntos], f)
+
+    return {
+        "algorithm": "NSGA-II: selTournamentDCD + varAnd + selNSGA2 (mu+lambda) "
+                     "con eliminación de duplicados en el espacio de objetivos",
+        "objectives": ["cv_accuracy (max)", "n_nodes (min)"],
+        "delta_pp_compact": MO_DELTA,
+        "n_points": len(puntos),
+        "n_trees_front": len(frente),
+        "selected": {"max_acc": i_max, "compact": i_compact, "knee": i_knee},
+        "front": [p[1] for p in puntos],
+    }
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     logging.basicConfig(
@@ -290,12 +393,23 @@ def main():
         logging.info("reanudando desde la generación %d hasta la %d", estado["gen"], GENERATIONS)
         print(f"   reanudando desde la generación {estado['gen']}")
     else:
+        # Corrida desde cero: si quedó un historial de una corrida anterior
+        # en esta carpeta (p.ej. con --force), se descarta.
+        historial = os.path.join(OUT_DIR, "pop_objetivos.jsonl")
+        if os.path.exists(historial):
+            os.replace(historial, historial + ".old")
         pop = toolbox.population(POPULATION)
         hof = tools.HallOfFame(10)
         hof_store, log_prev = None, None
         start_gen, tiempo_previo, gen_reanudada = 1, 0.0, None
 
-    stats_fit = tools.Statistics(key=lambda ind: ind.fitness.values)
+    # En MO el capítulo 'fitness' del logbook sigue siendo SOLO el accuracy
+    # (si no, np.mean promediaría accuracy y nodos juntos y los gráficos de
+    # evolución quedarían sin sentido). El tamaño ya está en 'size_tree'.
+    if NSGA_LOOP:
+        stats_fit = tools.Statistics(key=lambda ind: ind.fitness.values[0])
+    else:
+        stats_fit = tools.Statistics(key=lambda ind: ind.fitness.values)
     stats_size_tree = tools.Statistics(key=len)
     stats_size_feature = tools.Statistics(
         key=lambda ind: feature_length(ind, x_train[1, :, :], toolbox))
@@ -321,11 +435,25 @@ def main():
         with open(tmp, "wb") as f:
             pickle.dump(estado_, f)
         os.replace(tmp, CKPT)
+        if NSGA_LOOP:
+            # Objetivos de TODA la población en esta generación: con esto se
+            # grafica cómo avanza el frente (como la figura de la T2). Una
+            # línea JSON por generación; se escribe después del checkpoint,
+            # así que al reanudar no se duplican líneas.
+            with open(os.path.join(OUT_DIR, "pop_objetivos.jsonl"), "a") as f:
+                f.write(json.dumps({"gen": gen, "obj": [list(ind.fitness.values)
+                                                       for ind in population]}) + "\n")
 
-    pop, log = evalGP.eaSimple(SEED, pop, toolbox, CXPB, MUTPB, ELITPB,
-                               GENERATIONS, stats=mstats, halloffame=hof, verbose=True,
-                               start_gen=start_gen, logbook=log_prev,
-                               hof_store=hof_store, checkpoint=guardar_checkpoint)
+    if NSGA_LOOP:
+        pop, log = evalGP.eaNSGA2(pop, toolbox, CXPB, MUTPB, GENERATIONS,
+                                  stats=mstats, halloffame=hof, verbose=True,
+                                  start_gen=start_gen, logbook=log_prev,
+                                  hof_store=hof_store, checkpoint=guardar_checkpoint)
+    else:
+        pop, log = evalGP.eaSimple(SEED, pop, toolbox, CXPB, MUTPB, ELITPB,
+                                   GENERATIONS, stats=mstats, halloffame=hof, verbose=True,
+                                   start_gen=start_gen, logbook=log_prev,
+                                   hof_store=hof_store, checkpoint=guardar_checkpoint)
     train_time = tiempo_previo + (time.perf_counter() - t0)
 
     if pool is not None:
@@ -339,6 +467,10 @@ def main():
 
     with open(os.path.join(OUT_DIR, "hof.pickle"), "wb") as f:
         pickle.dump(hof[:], f)
+
+    mo_info = None
+    if MO:
+        mo_info = analizar_frente(pop, hof[0])
     with open(os.path.join(OUT_DIR, "logbook.pickle"), "wb") as f:
         pickle.dump(log, f)
 
@@ -356,6 +488,8 @@ def main():
         "n_features": int(train_tf.shape[1]),
         "train_time_s": train_time,   # wall clock, acumulado si se reanudó
         "resumed_from_gen": gen_reanudada,
+        "algorithm": ("NSGA-II (sin duplicados en objetivos)" if NSGA_LOOP
+                      else "eaSimple (COGP original)"),
         "svm": "LinearSVC(dual=False)" if SVM_PRIMAL else "LinearSVC",
         "cv": CV_DESC,
         "conv_weights": CONV_WEIGHTS or "original",
@@ -364,6 +498,9 @@ def main():
         "test_time_s": test_time,
         "best_tree": tree_summary(hof[0]),
     }
+    if MO:
+        metrics["train_size"] = hof[0].fitness.values[1]
+        metrics["multiobjective"] = mo_info
     with open(os.path.join(OUT_DIR, "metrics.json"), "w") as f:
         json.dump(metrics, f, indent=2, ensure_ascii=False)
     # Copia con la generación en el nombre: si después se extiende a 50,
@@ -376,6 +513,13 @@ def main():
     print(f"[{STRATEGY}/{DATASET}/seed {SEED}] "
           f"train={metrics['train_fitness']} test={test_acc} "
           f"nodos={metrics['best_tree']['size']} feats={metrics['n_features']}")
+    if MO:
+        sel = mo_info["selected"]
+        for nombre in ("max_acc", "compact", "knee"):
+            pt = mo_info["front"][sel[nombre]]
+            print(f"   {nombre:8s} train={pt['train_fitness']} test={pt['test_accuracy']} "
+                  f"nodos={pt['size']}")
+        print(f"   frente: {mo_info['n_points']} puntos ({mo_info['n_trees_front']} árboles)")
 
 
 if __name__ == "__main__":
