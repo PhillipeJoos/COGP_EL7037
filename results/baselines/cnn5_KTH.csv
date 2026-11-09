@@ -1,0 +1,12 @@
+method,dataset,seed,epochs,batch,optim,test_accuracy,train_accuracy
+CNN5,KTH,1,500,128,adadelta,74.24,100.0
+CNN5,KTH,2,500,128,adadelta,72.12,100.0
+CNN5,KTH,3,500,128,adadelta,72.42,100.0
+CNN5,KTH,4,500,128,adadelta,69.7,100.0
+CNN5,KTH,5,500,128,adadelta,70.61,100.0
+CNN5,KTH,6,500,128,adadelta,72.12,100.0
+CNN5,KTH,7,500,128,adadelta,67.88,100.0
+CNN5,KTH,8,500,128,adadelta,71.52,100.0
+CNN5,KTH,9,500,128,adadelta,69.09,100.0
+CNN5,KTH,10,500,128,adadelta,69.39,100.0
+CNN5,KTH,11,500,128,adadelta,69.09,100.0
