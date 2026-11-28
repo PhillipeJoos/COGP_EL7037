@@ -41,7 +41,7 @@ RESULTS = os.path.join(ROOT, "results")
 
 METRICAS = ["test_accuracy", "train_fitness", "tree_size", "tree_depth",
             "n_features", "train_time_s"]
-N_TEST = {"FEI_1": 50, "JAFFE": 73, "JAFFE_SI": 64}
+N_TEST = {"FEI_1": 50, "JAFFE": 73, "JAFFE_SI": 64, "KTH": 330}
 
 
 def holm(pvals):
