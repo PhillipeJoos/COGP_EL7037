@@ -114,8 +114,12 @@ def main():
             gen_lbl = [etiqueta_gen(sub[sub.strategy == s]["generations"]) for s in estrategias]
             ax.set_xticks(range(len(estrategias)))
             ns = [int((sub.strategy == s).sum()) for s in estrategias]
-            ax.set_xticklabels([f"{s}\n{g}\nn={n}" for s, g, n in zip(estrategias, gen_lbl, ns)],
-                               color=INK, fontsize=9.5)
+            # Si todas tienen las mismas generaciones, la línea "50 gen" sobra y con
+            # muchas estrategias las etiquetas se pisan: se omite (va en el título).
+            una_gen = len(set(gen_lbl)) == 1
+            etiquetas = [f"{s}\nn={n}" if una_gen else f"{s}\n{g}\nn={n}"
+                         for s, g, n in zip(estrategias, gen_lbl, ns)]
+            ax.set_xticklabels(etiquetas, color=INK, fontsize=9.5 if len(estrategias) <= 8 else 8.5)
             ax.set_xlim(-0.6, len(estrategias) - 0.4)
             ax.set_title(f"{dataset} · {titulo}", fontsize=10.5, color=INK, loc="left")
             ax.grid(axis="y", color=GRID, linewidth=0.8, zorder=0)
@@ -125,7 +129,9 @@ def main():
                 ax.spines[lado].set_color("#bbbbbb")
             ax.tick_params(colors=MUTED)
 
-    fig.suptitle("Métricas por estrategia — cada punto es una semilla",
+    gens = sorted(set(int(g) for g in df["generations"].dropna()))
+    extra = f" · {gens[0]} generaciones" if len(gens) == 1 else ""
+    fig.suptitle(f"Métricas por estrategia — cada punto es una semilla{extra}",
                  fontsize=13, fontweight="bold", color=INK, x=0.01, ha="left")
     plt.tight_layout()
     salida = args.output or os.path.join(
