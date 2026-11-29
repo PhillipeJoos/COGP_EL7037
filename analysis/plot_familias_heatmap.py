@@ -71,6 +71,11 @@ TINTA = "#1F2433"
 GRIS_ND = "#E6E7EB"
 
 
+def etiqueta_n(n_corr, estrategia, datasets):
+    ns = [int(n_corr.get((d, estrategia), 0)) for d in datasets]
+    return str(ns[0]) if len(set(ns)) == 1 else "/".join(map(str, ns))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", default=os.path.join(RESULTS, "family_usage_by_run_hof.csv"))
@@ -81,7 +86,7 @@ def main():
     ap.add_argument("--estrategias", nargs="+", default=ESTRATEGIAS)
     ap.add_argument("--alto", type=float, default=6.2, help="alto de la figura en pulgadas")
     ap.add_argument("--nota", default="% de nodos internos (promedio del Hall of Fame de cada corrida), "
-                    "media ± desv. estándar entre corridas · 7 corridas por estrategia, (3) = 3 corridas · "
+                    "media ± desv. estándar entre corridas · n = corridas por estrategia · "
                     "n/d = familia no disponible")
     args = ap.parse_args()
     estrategias = args.estrategias
@@ -127,10 +132,9 @@ def main():
         ax.xaxis.tick_top()
         ax.set_yticks(range(len(estrategias)))
         ax.set_yticklabels(
-            # "(3)" solo si la estrategia tiene menos corridas en TODOS los paneles
-            # (el eje y es compartido; la nota al pie explica el resto).
-            [f"{ETIQ_ESTRATEGIA[e]}" + ("  (3)" if all(n_corr.get((d, e), 0) < 7
-                                                       for d in args.datasets) else "")
+            # n real de corridas; el eje y es compartido, así que si difiere entre
+            # paneles se muestran todos ("5/3" = 5 en el primer panel, 3 en el segundo).
+            [f"{ETIQ_ESTRATEGIA[e]}  (n={etiqueta_n(n_corr, e, args.datasets)})"
              for e in estrategias], fontsize=15, color=TINTA)
         ax.tick_params(length=0)
         for s in ax.spines.values():
