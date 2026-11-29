@@ -35,3 +35,6 @@ data/KTH/
 # Entornos virtuales de Python (cada PC instala con requirements.txt)
 .venv/
 venv/
+
+# Zips de datos para compartir entre nosotros (no redistribuibles)
+data/*.zip

@@ -1,0 +1,17 @@
+dataset,strategy,seed,n_features,svm_corrida,fitness_guardado,cv_dual,test_dual,avisos_dual,cv_primal,test_primal,avisos_primal,test_guardado
+KTH,píxeles,0,2500,-,,41.88,41.21,6,41.04,40.0,0,
+KTH,A,1,1406,LinearSVC(dual=False),88.54,88.54,85.15,6,88.54,85.15,0,85.15
+KTH,A,2,574,LinearSVC(dual=False),83.33,83.33,80.0,6,83.33,80.0,0,80.0
+KTH,A,3,366,LinearSVC(dual=False),81.25,81.25,76.06,0,81.25,76.06,0,76.06
+KTH,Aw,1,832,LinearSVC(dual=False),86.67,86.67,83.03,0,86.67,83.03,0,83.03
+KTH,Aw,2,379,LinearSVC(dual=False),86.67,86.67,80.3,0,86.67,80.3,0,80.3
+KTH,Aw,3,623,LinearSVC(dual=False),88.33,88.33,80.0,6,88.33,80.0,0,80.0
+KTH,B,1,2496,LinearSVC(dual=False),94.17,93.75,87.88,2,94.17,87.88,0,87.88
+KTH,B,2,1444,LinearSVC(dual=False),88.54,88.54,85.76,6,88.54,85.76,0,85.76
+KTH,B,3,1953,LinearSVC(dual=False),88.12,86.88,82.12,6,88.12,85.45,0,85.45
+KTH,C,1,1860,LinearSVC(dual=False),92.92,92.08,89.09,6,92.92,89.09,0,89.09
+KTH,C,2,546,LinearSVC(dual=False),84.17,84.17,81.82,0,84.17,81.82,0,81.82
+KTH,C,3,1589,LinearSVC(dual=False),93.96,93.75,85.45,6,93.96,85.45,0,85.45
+KTH,Dw,1,832,LinearSVC(dual=False),82.29,82.29,71.82,1,82.29,71.82,0,71.82
+KTH,Dw,2,676,LinearSVC(dual=False),83.12,82.92,76.06,5,83.12,76.06,0,76.06
+KTH,Dw,3,676,LinearSVC(dual=False),83.33,83.33,73.33,0,83.33,73.33,0,73.33

@@ -37,7 +37,7 @@ COLORS = {"A": "#2A6CB0", "B": "#D08A2E", "B1": "#C0392B", "C": "#6E9C4A",
 INK, MUTED, GRID = "#222222", "#6b6b6b", "#e3e3e3"
 
 # Tabla V de Bi et al. (2019): media de COGP en test.
-PAPER_COGP = {"FEI_1": 94.60, "JAFFE": 86.41}
+PAPER_COGP = {"FEI_1": 94.60, "JAFFE": 86.41, "KTH": 78.49}
 
 METRICAS = [
     ("test_accuracy", "Accuracy de test (%)"),
