@@ -30,6 +30,26 @@ JAFFE_SI,A,3,6,LOPO (7 folds),66.5,55.63,39.06,65.0
 JAFFE_SI,A,3,7,LOPO (7 folds),66.5,55.63,39.06,65.0
 JAFFE_SI,A,3,8,LOPO (7 folds),66.5,55.63,39.06,62.0
 JAFFE_SI,A,3,9,LOPO (7 folds),66.5,55.63,39.06,64.0
+JAFFE_SI,A,4,0,LOPO (7 folds),56.59,52.35,45.31,57.0
+JAFFE_SI,A,4,1,LOPO (7 folds),56.59,52.35,45.31,51.0
+JAFFE_SI,A,4,2,LOPO (7 folds),56.59,52.35,45.31,50.0
+JAFFE_SI,A,4,3,LOPO (7 folds),56.59,52.35,45.31,50.0
+JAFFE_SI,A,4,4,LOPO (7 folds),56.59,52.35,45.31,59.0
+JAFFE_SI,A,4,5,LOPO (7 folds),56.59,52.35,45.31,55.0
+JAFFE_SI,A,4,6,LOPO (7 folds),56.59,52.35,45.31,65.0
+JAFFE_SI,A,4,7,LOPO (7 folds),56.59,52.35,45.31,63.0
+JAFFE_SI,A,4,8,LOPO (7 folds),56.59,52.35,45.31,41.0
+JAFFE_SI,A,4,9,LOPO (7 folds),56.59,52.35,45.31,51.0
+JAFFE_SI,A,5,0,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,1,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,2,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,3,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,4,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,5,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,6,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,7,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,8,LOPO (7 folds),59.88,53.97,42.19,59.0
+JAFFE_SI,A,5,9,LOPO (7 folds),59.88,53.97,42.19,59.0
 JAFFE_SI,B,1,0,LOPO (7 folds),54.32,51.44,34.38,28.0
 JAFFE_SI,B,1,1,LOPO (7 folds),54.32,51.44,34.38,24.0
 JAFFE_SI,B,1,2,LOPO (7 folds),54.32,51.44,34.38,28.0
@@ -60,6 +80,26 @@ JAFFE_SI,B,3,6,LOPO (7 folds),57.99,53.03,37.5,23.0
 JAFFE_SI,B,3,7,LOPO (7 folds),57.99,53.03,37.5,25.0
 JAFFE_SI,B,3,8,LOPO (7 folds),57.99,53.03,37.5,22.0
 JAFFE_SI,B,3,9,LOPO (7 folds),57.99,53.03,37.5,21.0
+JAFFE_SI,B,4,0,LOPO (7 folds),57.34,53.92,43.75,45.0
+JAFFE_SI,B,4,1,LOPO (7 folds),57.34,53.92,43.75,45.0
+JAFFE_SI,B,4,2,LOPO (7 folds),57.34,53.92,43.75,44.0
+JAFFE_SI,B,4,3,LOPO (7 folds),57.34,53.24,45.31,38.0
+JAFFE_SI,B,4,4,LOPO (7 folds),57.34,53.24,45.31,38.0
+JAFFE_SI,B,4,5,LOPO (7 folds),57.34,53.92,43.75,45.0
+JAFFE_SI,B,4,6,LOPO (7 folds),57.34,53.24,45.31,42.0
+JAFFE_SI,B,4,7,LOPO (7 folds),57.34,53.92,43.75,45.0
+JAFFE_SI,B,4,8,LOPO (7 folds),57.34,53.24,46.88,38.0
+JAFFE_SI,B,4,9,LOPO (7 folds),57.34,53.92,43.75,45.0
+JAFFE_SI,B,5,0,LOPO (7 folds),58.44,50.61,34.38,42.0
+JAFFE_SI,B,5,1,LOPO (7 folds),58.44,50.61,34.38,42.0
+JAFFE_SI,B,5,2,LOPO (7 folds),58.44,50.61,34.38,46.0
+JAFFE_SI,B,5,3,LOPO (7 folds),58.44,50.61,34.38,46.0
+JAFFE_SI,B,5,4,LOPO (7 folds),58.44,50.61,34.38,38.0
+JAFFE_SI,B,5,5,LOPO (7 folds),58.44,50.61,34.38,46.0
+JAFFE_SI,B,5,6,LOPO (7 folds),58.44,50.61,34.38,42.0
+JAFFE_SI,B,5,7,LOPO (7 folds),58.44,50.61,34.38,42.0
+JAFFE_SI,B,5,8,LOPO (7 folds),58.44,51.29,34.38,42.0
+JAFFE_SI,B,5,9,LOPO (7 folds),58.44,50.61,34.38,42.0
 JAFFE_SI,C,1,0,LOPO (7 folds),62.04,55.55,45.31,29.0
 JAFFE_SI,C,1,1,LOPO (7 folds),62.04,55.55,45.31,28.0
 JAFFE_SI,C,1,2,LOPO (7 folds),62.04,55.55,45.31,28.0
@@ -90,6 +130,26 @@ JAFFE_SI,C,3,6,LOPO (7 folds),59.6,53.09,46.88,36.0
 JAFFE_SI,C,3,7,LOPO (7 folds),59.6,53.09,46.88,37.0
 JAFFE_SI,C,3,8,LOPO (7 folds),59.6,53.09,46.88,37.0
 JAFFE_SI,C,3,9,LOPO (7 folds),59.6,53.09,46.88,37.0
+JAFFE_SI,C,4,0,LOPO (7 folds),56.84,49.77,35.94,28.0
+JAFFE_SI,C,4,1,LOPO (7 folds),56.5,51.9,32.81,28.0
+JAFFE_SI,C,4,2,LOPO (7 folds),56.5,49.86,31.25,28.0
+JAFFE_SI,C,4,3,LOPO (7 folds),56.35,50.45,35.94,30.0
+JAFFE_SI,C,4,4,LOPO (7 folds),56.35,50.45,35.94,28.0
+JAFFE_SI,C,4,5,LOPO (7 folds),56.01,51.22,31.25,28.0
+JAFFE_SI,C,4,6,LOPO (7 folds),56.01,49.86,34.38,28.0
+JAFFE_SI,C,4,7,LOPO (7 folds),56.01,51.22,31.25,28.0
+JAFFE_SI,C,4,8,LOPO (7 folds),55.97,49.83,35.94,28.0
+JAFFE_SI,C,4,9,LOPO (7 folds),55.97,50.54,35.94,32.0
+JAFFE_SI,C,5,0,LOPO (7 folds),60.92,58.28,45.31,37.0
+JAFFE_SI,C,5,1,LOPO (7 folds),60.92,58.28,45.31,36.0
+JAFFE_SI,C,5,2,LOPO (7 folds),60.92,58.28,45.31,34.0
+JAFFE_SI,C,5,3,LOPO (7 folds),60.92,58.28,45.31,35.0
+JAFFE_SI,C,5,4,LOPO (7 folds),60.92,58.28,45.31,38.0
+JAFFE_SI,C,5,5,LOPO (7 folds),60.92,58.28,45.31,35.0
+JAFFE_SI,C,5,6,LOPO (7 folds),60.92,58.28,45.31,35.0
+JAFFE_SI,C,5,7,LOPO (7 folds),60.92,58.28,45.31,32.0
+JAFFE_SI,C,5,8,LOPO (7 folds),60.92,58.28,45.31,33.0
+JAFFE_SI,C,5,9,LOPO (7 folds),60.92,58.28,45.31,34.0
 JAFFE_SI,D,1,0,LOPO (7 folds),65.57,60.86,50.0,39.0
 JAFFE_SI,D,1,1,LOPO (7 folds),65.57,60.86,50.0,39.0
 JAFFE_SI,D,1,2,LOPO (7 folds),63.69,58.17,42.19,41.0
@@ -120,6 +180,26 @@ JAFFE_SI,D,3,6,LOPO (7 folds),64.5,60.69,48.44,51.0
 JAFFE_SI,D,3,7,LOPO (7 folds),64.08,61.4,43.75,53.0
 JAFFE_SI,D,3,8,LOPO (7 folds),63.96,66.1,45.31,51.0
 JAFFE_SI,D,3,9,LOPO (7 folds),63.77,64.63,43.75,51.0
+JAFFE_SI,D,4,0,LOPO (7 folds),61.66,54.63,43.75,25.0
+JAFFE_SI,D,4,1,LOPO (7 folds),59.27,51.85,37.5,25.0
+JAFFE_SI,D,4,2,LOPO (7 folds),59.27,51.85,37.5,25.0
+JAFFE_SI,D,4,3,LOPO (7 folds),58.53,49.31,39.06,25.0
+JAFFE_SI,D,4,4,LOPO (7 folds),58.53,49.31,39.06,25.0
+JAFFE_SI,D,4,5,LOPO (7 folds),58.5,51.32,35.94,27.0
+JAFFE_SI,D,4,6,LOPO (7 folds),58.48,47.2,40.62,29.0
+JAFFE_SI,D,4,7,LOPO (7 folds),57.92,50.55,43.75,25.0
+JAFFE_SI,D,4,8,LOPO (7 folds),57.92,49.18,42.19,33.0
+JAFFE_SI,D,4,9,LOPO (7 folds),57.91,48.5,40.62,33.0
+JAFFE_SI,D,5,0,LOPO (7 folds),62.5,59.98,43.75,29.0
+JAFFE_SI,D,5,1,LOPO (7 folds),62.5,59.3,43.75,29.0
+JAFFE_SI,D,5,2,LOPO (7 folds),62.5,59.3,43.75,29.0
+JAFFE_SI,D,5,3,LOPO (7 folds),62.5,59.3,43.75,29.0
+JAFFE_SI,D,5,4,LOPO (7 folds),62.4,55.85,40.62,29.0
+JAFFE_SI,D,5,5,LOPO (7 folds),61.6,56.58,51.56,29.0
+JAFFE_SI,D,5,6,LOPO (7 folds),61.21,53.99,46.88,29.0
+JAFFE_SI,D,5,7,LOPO (7 folds),60.98,59.68,42.19,33.0
+JAFFE_SI,D,5,8,LOPO (7 folds),60.73,55.99,31.25,29.0
+JAFFE_SI,D,5,9,LOPO (7 folds),60.73,60.79,40.62,33.0
 JAFFE,pixeles,0,0,"5 folds, otra semilla",70.71,76.43,93.15,
 JAFFE,A,1,0,"5 folds, otra semilla",88.57,85.0,93.15,84.0
 JAFFE,A,1,1,"5 folds, otra semilla",88.57,84.29,93.15,84.0
@@ -682,3 +762,154 @@ FEI_1,D,13,6,"5 folds, otra semilla",99.33,96.0,98.0,43.0
 FEI_1,D,13,7,"5 folds, otra semilla",99.33,94.0,98.0,47.0
 FEI_1,D,13,8,"5 folds, otra semilla",99.33,95.33,96.0,41.0
 FEI_1,D,13,9,"5 folds, otra semilla",99.33,95.33,96.0,41.0
+KTH,pixeles,0,0,"5 folds, otra semilla",41.04,38.96,40.0,
+KTH,A,1,0,"5 folds, otra semilla",88.54,85.0,85.15,147.0
+KTH,A,1,1,"5 folds, otra semilla",88.54,85.0,85.15,146.0
+KTH,A,1,2,"5 folds, otra semilla",88.54,85.0,85.15,150.0
+KTH,A,1,3,"5 folds, otra semilla",88.54,85.0,85.15,146.0
+KTH,A,1,4,"5 folds, otra semilla",88.54,85.0,85.15,151.0
+KTH,A,1,5,"5 folds, otra semilla",88.54,85.0,85.15,146.0
+KTH,A,1,6,"5 folds, otra semilla",88.54,85.0,85.15,146.0
+KTH,A,1,7,"5 folds, otra semilla",88.54,85.0,85.15,146.0
+KTH,A,1,8,"5 folds, otra semilla",88.54,85.0,85.15,140.0
+KTH,A,1,9,"5 folds, otra semilla",88.54,85.0,85.15,146.0
+KTH,A,2,0,"5 folds, otra semilla",83.33,81.46,80.0,55.0
+KTH,A,2,1,"5 folds, otra semilla",83.33,81.46,80.0,55.0
+KTH,A,2,2,"5 folds, otra semilla",83.33,81.88,80.61,51.0
+KTH,A,2,3,"5 folds, otra semilla",83.33,81.46,80.0,52.0
+KTH,A,2,4,"5 folds, otra semilla",83.33,81.46,80.0,51.0
+KTH,A,2,5,"5 folds, otra semilla",83.33,81.46,80.0,50.0
+KTH,A,2,6,"5 folds, otra semilla",83.33,81.67,79.09,63.0
+KTH,A,2,7,"5 folds, otra semilla",83.33,81.88,80.61,55.0
+KTH,A,2,8,"5 folds, otra semilla",83.33,81.88,80.61,55.0
+KTH,A,2,9,"5 folds, otra semilla",83.33,81.46,80.0,51.0
+KTH,A,3,0,"5 folds, otra semilla",81.25,79.17,76.06,64.0
+KTH,A,3,1,"5 folds, otra semilla",81.25,80.42,76.36,63.0
+KTH,A,3,2,"5 folds, otra semilla",81.25,79.38,75.76,64.0
+KTH,A,3,3,"5 folds, otra semilla",81.25,79.38,76.06,64.0
+KTH,A,3,4,"5 folds, otra semilla",81.25,79.38,75.76,63.0
+KTH,A,3,5,"5 folds, otra semilla",81.25,79.17,76.06,55.0
+KTH,A,3,6,"5 folds, otra semilla",81.25,79.38,76.06,63.0
+KTH,A,3,7,"5 folds, otra semilla",81.25,79.38,76.06,64.0
+KTH,A,3,8,"5 folds, otra semilla",81.25,79.38,76.06,63.0
+KTH,A,3,9,"5 folds, otra semilla",81.25,79.38,76.06,64.0
+KTH,A,4,0,"5 folds, otra semilla",80.0,78.12,77.88,38.0
+KTH,A,4,1,"5 folds, otra semilla",80.0,77.5,76.97,32.0
+KTH,A,4,2,"5 folds, otra semilla",80.0,78.12,77.88,32.0
+KTH,A,4,3,"5 folds, otra semilla",80.0,78.12,77.58,33.0
+KTH,A,4,4,"5 folds, otra semilla",80.0,77.92,77.58,32.0
+KTH,A,4,5,"5 folds, otra semilla",80.0,78.12,77.88,29.0
+KTH,A,4,6,"5 folds, otra semilla",80.0,78.12,77.88,32.0
+KTH,A,4,7,"5 folds, otra semilla",80.0,78.12,77.88,33.0
+KTH,A,4,8,"5 folds, otra semilla",80.0,77.5,76.97,32.0
+KTH,A,4,9,"5 folds, otra semilla",80.0,78.12,77.88,28.0
+KTH,A,5,0,"5 folds, otra semilla",84.58,80.62,77.88,86.0
+KTH,A,5,1,"5 folds, otra semilla",84.58,80.62,77.58,96.0
+KTH,A,5,2,"5 folds, otra semilla",84.58,80.62,77.58,92.0
+KTH,A,5,3,"5 folds, otra semilla",84.58,80.62,77.58,92.0
+KTH,A,5,4,"5 folds, otra semilla",84.58,80.62,77.58,92.0
+KTH,A,5,5,"5 folds, otra semilla",84.58,80.62,77.58,91.0
+KTH,A,5,6,"5 folds, otra semilla",84.58,80.62,77.58,91.0
+KTH,A,5,7,"5 folds, otra semilla",84.58,80.62,77.58,93.0
+KTH,A,5,8,"5 folds, otra semilla",84.58,80.62,77.58,92.0
+KTH,A,5,9,"5 folds, otra semilla",84.58,80.62,77.58,91.0
+KTH,B,1,0,"5 folds, otra semilla",94.17,92.08,87.88,80.0
+KTH,B,1,1,"5 folds, otra semilla",94.17,91.88,87.88,84.0
+KTH,B,1,2,"5 folds, otra semilla",94.17,91.88,87.88,80.0
+KTH,B,1,3,"5 folds, otra semilla",94.17,91.88,87.88,80.0
+KTH,B,1,4,"5 folds, otra semilla",94.17,92.08,87.88,84.0
+KTH,B,1,5,"5 folds, otra semilla",94.17,91.88,87.88,80.0
+KTH,B,1,6,"5 folds, otra semilla",94.17,91.88,87.88,80.0
+KTH,B,1,7,"5 folds, otra semilla",94.17,91.88,87.88,80.0
+KTH,B,1,8,"5 folds, otra semilla",94.17,91.88,87.88,84.0
+KTH,B,1,9,"5 folds, otra semilla",94.17,91.88,87.88,80.0
+KTH,B,2,0,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,1,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,2,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,3,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,4,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,5,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,6,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,7,"5 folds, otra semilla",88.54,85.83,85.76,41.0
+KTH,B,2,8,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,2,9,"5 folds, otra semilla",88.54,85.83,85.76,45.0
+KTH,B,3,0,"5 folds, otra semilla",88.12,84.79,85.45,72.0
+KTH,B,3,1,"5 folds, otra semilla",88.12,84.79,84.55,76.0
+KTH,B,3,2,"5 folds, otra semilla",88.12,84.79,85.15,71.0
+KTH,B,3,3,"5 folds, otra semilla",88.12,84.79,85.15,73.0
+KTH,B,3,4,"5 folds, otra semilla",88.12,84.79,84.85,72.0
+KTH,B,3,5,"5 folds, otra semilla",88.12,84.79,84.55,73.0
+KTH,B,3,6,"5 folds, otra semilla",88.12,84.79,84.55,71.0
+KTH,B,3,7,"5 folds, otra semilla",88.12,84.79,85.15,73.0
+KTH,B,3,8,"5 folds, otra semilla",88.12,84.79,84.55,72.0
+KTH,B,3,9,"5 folds, otra semilla",88.12,84.79,85.15,72.0
+KTH,B,4,0,"5 folds, otra semilla",88.54,85.21,82.42,58.0
+KTH,B,4,1,"5 folds, otra semilla",88.54,85.21,82.42,57.0
+KTH,B,4,2,"5 folds, otra semilla",88.54,85.21,82.42,56.0
+KTH,B,4,3,"5 folds, otra semilla",88.54,85.21,82.42,58.0
+KTH,B,4,4,"5 folds, otra semilla",88.54,85.21,82.42,58.0
+KTH,B,4,5,"5 folds, otra semilla",88.54,85.21,82.42,58.0
+KTH,B,4,6,"5 folds, otra semilla",88.54,85.21,82.42,61.0
+KTH,B,4,7,"5 folds, otra semilla",88.54,85.21,82.42,56.0
+KTH,B,4,8,"5 folds, otra semilla",88.54,85.21,82.42,57.0
+KTH,B,4,9,"5 folds, otra semilla",88.54,85.21,82.42,57.0
+KTH,B,5,0,"5 folds, otra semilla",91.88,88.33,88.18,75.0
+KTH,B,5,1,"5 folds, otra semilla",91.88,88.33,88.18,76.0
+KTH,B,5,2,"5 folds, otra semilla",91.88,88.33,88.48,75.0
+KTH,B,5,3,"5 folds, otra semilla",91.88,88.33,88.48,74.0
+KTH,B,5,4,"5 folds, otra semilla",91.88,88.33,88.18,75.0
+KTH,B,5,5,"5 folds, otra semilla",91.88,88.54,88.48,75.0
+KTH,B,5,6,"5 folds, otra semilla",91.88,88.33,88.18,74.0
+KTH,B,5,7,"5 folds, otra semilla",91.88,88.33,88.18,75.0
+KTH,B,5,8,"5 folds, otra semilla",91.88,88.33,88.48,75.0
+KTH,B,5,9,"5 folds, otra semilla",91.88,88.33,88.18,75.0
+KTH,C,1,0,"5 folds, otra semilla",92.92,89.58,89.09,71.0
+KTH,C,1,1,"5 folds, otra semilla",92.92,89.58,89.09,71.0
+KTH,C,1,2,"5 folds, otra semilla",92.92,89.58,89.09,71.0
+KTH,C,1,3,"5 folds, otra semilla",92.71,89.58,89.09,67.0
+KTH,C,1,4,"5 folds, otra semilla",92.71,90.0,88.79,75.0
+KTH,C,1,5,"5 folds, otra semilla",92.71,90.0,88.79,67.0
+KTH,C,1,6,"5 folds, otra semilla",92.71,90.42,88.79,74.0
+KTH,C,1,7,"5 folds, otra semilla",92.71,90.0,88.79,71.0
+KTH,C,1,8,"5 folds, otra semilla",92.71,89.58,88.18,71.0
+KTH,C,1,9,"5 folds, otra semilla",92.71,89.58,89.09,71.0
+KTH,C,2,0,"5 folds, otra semilla",84.17,84.17,81.82,38.0
+KTH,C,2,1,"5 folds, otra semilla",84.17,84.17,81.82,38.0
+KTH,C,2,2,"5 folds, otra semilla",84.17,84.17,81.82,36.0
+KTH,C,2,3,"5 folds, otra semilla",84.17,84.17,81.82,38.0
+KTH,C,2,4,"5 folds, otra semilla",84.17,84.17,81.82,36.0
+KTH,C,2,5,"5 folds, otra semilla",84.17,84.58,81.82,38.0
+KTH,C,2,6,"5 folds, otra semilla",84.17,84.17,81.82,38.0
+KTH,C,2,7,"5 folds, otra semilla",84.17,84.58,81.82,37.0
+KTH,C,2,8,"5 folds, otra semilla",84.17,84.17,81.82,38.0
+KTH,C,2,9,"5 folds, otra semilla",84.17,84.17,81.82,37.0
+KTH,C,3,0,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,1,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,2,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,3,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,4,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,5,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,6,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,7,"5 folds, otra semilla",93.96,92.92,85.45,98.0
+KTH,C,3,8,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,3,9,"5 folds, otra semilla",93.96,92.71,85.45,98.0
+KTH,C,4,0,"5 folds, otra semilla",92.71,91.04,84.55,65.0
+KTH,C,4,1,"5 folds, otra semilla",92.71,91.04,84.55,68.0
+KTH,C,4,2,"5 folds, otra semilla",92.71,91.04,84.55,72.0
+KTH,C,4,3,"5 folds, otra semilla",92.71,91.04,84.24,70.0
+KTH,C,4,4,"5 folds, otra semilla",92.71,91.04,84.55,65.0
+KTH,C,4,5,"5 folds, otra semilla",92.71,91.04,84.55,63.0
+KTH,C,4,6,"5 folds, otra semilla",92.71,90.83,84.24,70.0
+KTH,C,4,7,"5 folds, otra semilla",92.71,90.62,84.24,64.0
+KTH,C,4,8,"5 folds, otra semilla",92.71,90.42,83.94,64.0
+KTH,C,4,9,"5 folds, otra semilla",92.71,91.04,84.55,64.0
+KTH,C,5,0,"5 folds, otra semilla",90.0,88.75,88.79,57.0
+KTH,C,5,1,"5 folds, otra semilla",90.0,88.75,88.79,57.0
+KTH,C,5,2,"5 folds, otra semilla",90.0,88.75,88.79,58.0
+KTH,C,5,3,"5 folds, otra semilla",90.0,88.75,88.79,57.0
+KTH,C,5,4,"5 folds, otra semilla",90.0,88.75,88.79,57.0
+KTH,C,5,5,"5 folds, otra semilla",90.0,88.75,88.18,58.0
+KTH,C,5,6,"5 folds, otra semilla",90.0,89.17,89.7,57.0
+KTH,C,5,7,"5 folds, otra semilla",90.0,88.75,88.79,57.0
+KTH,C,5,8,"5 folds, otra semilla",90.0,88.75,88.79,57.0
+KTH,C,5,9,"5 folds, otra semilla",90.0,88.75,88.79,57.0

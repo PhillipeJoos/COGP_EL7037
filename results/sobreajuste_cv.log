@@ -1,0 +1,119 @@
+﻿JAFFE_SI píxeles: cv evolución 30.69  LOPO (7 folds) 32.16  test 37.5
+  A seed_01: mejor -> cv evolución 57.92  otra 51.97  test 46.88
+  A seed_02: mejor -> cv evolución 56.0  otra 49.19  test 34.38
+  A seed_03: mejor -> cv evolución 66.5  otra 55.63  test 39.06
+  A seed_04: mejor -> cv evolución 56.59  otra 52.35  test 45.31
+  A seed_05: mejor -> cv evolución 59.88  otra 53.97  test 42.19
+  B seed_01: mejor -> cv evolución 54.32  otra 51.44  test 34.38
+  B seed_02: mejor -> cv evolución 57.09  otra 52.03  test 35.94
+  B seed_03: mejor -> cv evolución 57.99  otra 53.03  test 37.5
+  B seed_04: mejor -> cv evolución 57.34  otra 53.92  test 43.75
+  B seed_05: mejor -> cv evolución 58.44  otra 50.61  test 34.38
+  C seed_01: mejor -> cv evolución 62.04  otra 55.55  test 45.31
+  C seed_02: mejor -> cv evolución 60.33  otra 59.59  test 34.38
+  C seed_03: mejor -> cv evolución 59.6  otra 53.09  test 46.88
+  C seed_04: mejor -> cv evolución 56.84  otra 49.77  test 35.94
+  C seed_05: mejor -> cv evolución 60.92  otra 58.28  test 45.31
+  D seed_01: mejor -> cv evolución 65.57  otra 60.86  test 50.0
+  D seed_02: mejor -> cv evolución 60.6  otra 51.82  test 40.62
+  D seed_03: mejor -> cv evolución 66.87  otra 61.03  test 43.75
+  D seed_04: mejor -> cv evolución 61.66  otra 54.63  test 43.75
+  D seed_05: mejor -> cv evolución 62.5  otra 59.98  test 43.75
+JAFFE píxeles: cv evolución 70.71  5 folds, otra semilla 76.43  test 93.15
+  A seed_01: mejor -> cv evolución 88.57  otra 85.0  test 93.15
+  A seed_02: mejor -> cv evolución 87.14  otra 81.43  test 93.15
+  A seed_03: mejor -> cv evolución 87.86  otra 84.29  test 91.78
+  A seed_04: mejor -> cv evolución 85.0  otra 77.86  test 89.04
+  A seed_05: mejor -> cv evolución 82.86  otra 77.86  test 89.04
+  A seed_07: mejor -> cv evolución 80.71  otra 77.14  test 90.41
+  A seed_13: mejor -> cv evolución 85.0  otra 82.14  test 93.15
+  B seed_01: mejor -> cv evolución 85.71  otra 80.0  test 90.41
+  B seed_02: mejor -> cv evolución 81.43  otra 75.0  test 94.52
+  B seed_03: mejor -> cv evolución 82.14  otra 80.71  test 94.52
+  B seed_04: mejor -> cv evolución 81.43  otra 76.43  test 89.04
+  B seed_05: mejor -> cv evolución 84.29  otra 78.57  test 87.67
+  B seed_07: mejor -> cv evolución 83.57  otra 78.57  test 93.15
+  B seed_13: mejor -> cv evolución 82.14  otra 77.14  test 90.41
+  C seed_01: mejor -> cv evolución 87.14  otra 82.86  test 90.41
+  C seed_02: mejor -> cv evolución 88.57  otra 85.0  test 91.78
+  C seed_03: mejor -> cv evolución 85.71  otra 83.57  test 91.78
+  C seed_04: mejor -> cv evolución 87.14  otra 82.14  test 93.15
+  C seed_05: mejor -> cv evolución 86.43  otra 82.14  test 90.41
+  C seed_07: mejor -> cv evolución 87.14  otra 86.43  test 90.41
+  C seed_13: mejor -> cv evolución 87.86  otra 83.57  test 91.78
+  D seed_01: mejor -> cv evolución 87.14  otra 82.14  test 91.78
+  D seed_02: mejor -> cv evolución 87.86  otra 78.57  test 91.78
+  D seed_03: mejor -> cv evolución 87.86  otra 82.86  test 89.04
+  D seed_04: mejor -> cv evolución 87.86  otra 82.14  test 90.41
+  D seed_05: mejor -> cv evolución 87.14  otra 82.86  test 91.78
+  D seed_07: mejor -> cv evolución 89.29  otra 82.14  test 93.15
+  D seed_13: mejor -> cv evolución 87.86  otra 81.43  test 91.78
+FEI_1 píxeles: cv evolución 94.0  5 folds, otra semilla 92.0  test 94.0
+  A seed_01: mejor -> cv evolución 98.0  otra 96.0  test 98.0
+  A seed_02: mejor -> cv evolución 98.0  otra 96.67  test 96.0
+  A seed_03: mejor -> cv evolución 97.33  otra 95.33  test 94.0
+  A seed_04: mejor -> cv evolución 97.33  otra 94.0  test 98.0
+  A seed_05: mejor -> cv evolución 96.67  otra 92.67  test 94.0
+  A seed_07: mejor -> cv evolución 98.0  otra 92.67  test 94.0
+  A seed_13: mejor -> cv evolución 96.0  otra 91.33  test 92.0
+  B seed_01: mejor -> cv evolución 98.0  otra 95.33  test 92.0
+  B seed_02: mejor -> cv evolución 98.67  otra 95.33  test 94.0
+  B seed_03: mejor -> cv evolución 98.0  otra 95.33  test 94.0
+  B seed_04: mejor -> cv evolución 97.33  otra 94.0  test 94.0
+  B seed_05: mejor -> cv evolución 98.0  otra 92.0  test 94.0
+  B seed_07: mejor -> cv evolución 98.67  otra 97.33  test 92.0
+  B seed_13: mejor -> cv evolución 98.67  otra 92.0  test 94.0
+  C seed_01: mejor -> cv evolución 96.0  otra 92.67  test 92.0
+  C seed_02: mejor -> cv evolución 98.0  otra 95.33  test 96.0
+  C seed_03: mejor -> cv evolución 98.67  otra 93.33  test 96.0
+  C seed_04: mejor -> cv evolución 98.0  otra 94.67  test 96.0
+  C seed_05: mejor -> cv evolución 96.67  otra 96.0  test 98.0
+  C seed_07: mejor -> cv evolución 98.0  otra 93.33  test 92.0
+  C seed_13: mejor -> cv evolución 97.33  otra 92.67  test 96.0
+  D seed_01: mejor -> cv evolución 98.67  otra 96.67  test 96.0
+  D seed_02: mejor -> cv evolución 98.67  otra 94.0  test 96.0
+  D seed_03: mejor -> cv evolución 99.33  otra 96.67  test 96.0
+  D seed_04: mejor -> cv evolución 97.33  otra 94.67  test 96.0
+  D seed_05: mejor -> cv evolución 98.0  otra 96.0  test 98.0
+  D seed_07: mejor -> cv evolución 99.33  otra 98.0  test 88.0
+  D seed_13: mejor -> cv evolución 99.33  otra 94.0  test 98.0
+KTH píxeles: cv evolución 41.04  5 folds, otra semilla 38.96  test 40.0
+  A seed_01: mejor -> cv evolución 88.54  otra 85.0  test 85.15
+  A seed_02: mejor -> cv evolución 83.33  otra 81.46  test 80.0
+  A seed_03: mejor -> cv evolución 81.25  otra 79.17  test 76.06
+  A seed_04: mejor -> cv evolución 80.0  otra 78.12  test 77.88
+  A seed_05: mejor -> cv evolución 84.58  otra 80.62  test 77.88
+  B seed_01: mejor -> cv evolución 94.17  otra 92.08  test 87.88
+  B seed_02: mejor -> cv evolución 88.54  otra 85.83  test 85.76
+  B seed_03: mejor -> cv evolución 88.12  otra 84.79  test 85.45
+  B seed_04: mejor -> cv evolución 88.54  otra 85.21  test 82.42
+  B seed_05: mejor -> cv evolución 91.88  otra 88.33  test 88.18
+  C seed_01: mejor -> cv evolución 92.92  otra 89.58  test 89.09
+  C seed_02: mejor -> cv evolución 84.17  otra 84.17  test 81.82
+  C seed_03: mejor -> cv evolución 93.96  otra 92.71  test 85.45
+  C seed_04: mejor -> cv evolución 92.71  otra 91.04  test 84.55
+  C seed_05: mejor -> cv evolución 90.0  otra 88.75  test 88.79
+
+Promedio por dataset (árboles del HOF):
+          cv_evolucion  cv_otra   test
+dataset                               
+FEI_1            97.90    94.67  95.06
+JAFFE            85.61    81.09  91.66
+JAFFE_SI         59.50    54.21  40.69
+KTH              88.17    85.82  83.68
+
+Solo el mejor de cada corrida (rank 0):
+          cv_evolucion  cv_otra   test
+dataset                               
+FEI_1            97.93    94.57  94.79
+JAFFE            85.82    81.07  91.39
+JAFFE_SI         59.95    54.44  41.17
+KTH              88.18    85.79  83.76
+
+Correlación (Spearman) dentro del HOF, por dataset:
+  FEI_1: cv_evolucion~test 0.03  cv_otra~test 0.24
+  JAFFE: cv_evolucion~test 0.12  cv_otra~test 0.09
+  JAFFE_SI: cv_evolucion~test 0.39  cv_otra~test 0.43
+  KTH: cv_evolucion~test 0.80  cv_otra~test 0.80
+
+Escrito C:\UNIVERSIDAD\Computacion evolutivca\COGP_EL7037 - review\results\sobreajuste_cv.csv
