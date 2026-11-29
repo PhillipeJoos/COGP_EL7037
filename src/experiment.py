@@ -362,7 +362,10 @@ def main():
     if BACKEND == "multiprocessing" and WORKERS > 1:
         import multiprocessing
         pool = multiprocessing.Pool(WORKERS)
-        toolbox.register("mapp", pool.map)
+        # chunksize=1: cada worker pide un individuo a la vez. Con el chunksize por
+        # defecto (~8) los workers que terminan antes quedan ociosos esperando a
+        # los que tomaron arboles pesados. No cambia resultados (map mantiene el orden).
+        toolbox.register("mapp", pool.map, chunksize=1)
 
     # ---- ¿Hay una corrida guardada que podamos continuar? -----------------
     # El checkpoint guarda TODO lo que la evolución necesita para seguir como

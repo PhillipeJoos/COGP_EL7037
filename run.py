@@ -95,8 +95,22 @@ def main():
     combos = list(itertools.product(args.strategies, args.datasets, seeds))
     print(f"{len(combos)} corridas: {args.strategies} x {args.datasets} x {len(seeds)} semillas")
 
+    # skip_local.txt (fuera de git): combinaciones que corre OTRO PC, para no
+    # duplicarlas. Una por línea: "estrategia/dataset" o "estrategia/dataset/semilla".
+    # Se lee en cada llamada, así sirve aunque ya haya una cola corriendo.
+    skip_local = set()
+    skip_path = os.path.join(ROOT, os.environ.get("COGP_SKIP_FILE", "skip_local.txt"))
+    if os.path.exists(skip_path):
+        with open(skip_path, encoding="utf-8") as f:
+            skip_local = {l.strip() for l in f if l.strip() and not l.startswith("#")}
+
     hechas, saltadas, fallidas = 0, 0, []
     for estrategia, dataset, seed in combos:
+        if (f"{estrategia}/{dataset}" in skip_local
+                or f"{estrategia}/{dataset}/{seed}" in skip_local):
+            print(f"   {estrategia}/{dataset}/seed_{seed:02d}: en skip_local.txt (la corre otro PC), salto")
+            saltadas += 1
+            continue
         out = os.path.join(args.out_root, estrategia, dataset, f"seed_{seed:02d}")
         metrics_path = os.path.join(out, "metrics.json")
         if os.path.exists(metrics_path) and not args.force:
