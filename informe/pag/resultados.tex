@@ -1,0 +1,213 @@
+% ------------------------------------------------------------------------------
+% 4. RESULTADOS Y ANÁLISIS
+% ------------------------------------------------------------------------------
+\section{Resultados y análisis}
+\label{sec:resultados}
+
+\subsection{Accuracy de test}
+\label{sec:accuracy}
+
+	La Tabla~\ref{tab:accuracy} resume la accuracy de test de todas las corridas. Con el conjunto original (A), la implementación reproduce los resultados del artículo, con 95.1\,\% en FEI\_1 (94.6\,\% en el artículo) y 79.4\,\% en KTH-TIPS (78.5\,\%). En JAFFE se obtiene 91.4\,\% frente a 86.4\,\%, pero la partición es distinta. Las figuras con la distribución por semilla del test, del fitness y del tamaño están en el Anexo~\ref{anexo:figuras}.
+
+	\begin{table}[H]
+		\centering
+		\caption{Accuracy de test (\%), media $\pm$ desviación estándar entre semillas. En negrita, la mejor estrategia de COGP por dataset. $^\dagger$3 semillas (exploratorias). $^\ddagger$10 semillas. $^*$Otra partición de JAFFE.}
+		\label{tab:accuracy}
+		\small
+		\begin{tabular}{lcccc}
+			\hline
+			\textbf{Método} & \textbf{FEI\_1} & \textbf{JAFFE} & \textbf{JAFFE\_SI} & \textbf{KTH-TIPS} \bigstrut\\
+			\hline
+			A (original) & $95.1 \pm 2.3$ & $91.4 \pm 1.9$ & $41.6 \pm 5.0$ & $79.4 \pm 3.5$ \bigstrut[t]\\
+			A\_nsga & $94.9 \pm 3.0$ & $90.8 \pm 2.5$ & $36.9 \pm 7.4$ & -- \\
+			A\_mo & $94.9 \pm 1.6$ & $91.4 \pm 1.3$ & $\mathbf{44.4 \pm 11.5}$ & -- \\
+			B (bordes) & $93.4 \pm 1.0$ & $91.4 \pm 2.7$ & $37.2 \pm 3.9$ & $\mathbf{85.9 \pm 2.3}$ \\
+			B1 & $94.0 \pm 2.3$ & $92.0 \pm 1.5$ & $38.5 \pm 5.9^\dagger$ & -- \\
+			C (textura) & $95.1 \pm 2.3$ & $91.4 \pm 1.0$ & $41.6 \pm 5.9$ & $\mathbf{85.9 \pm 3.0}$ \\
+			C1 & $96.6 \pm 1.5$ & $91.8 \pm 1.1$ & $40.1 \pm 11.0^\dagger$ & -- \\
+			D (restringida) & $95.4 \pm 3.4$ & $91.4 \pm 1.3$ & $\mathbf{44.4 \pm 3.4}$ & -- \\
+			E & $94.0 \pm 2.4$ & $90.7 \pm 1.1$ & -- & -- \\
+			H & $95.2 \pm 3.3$ & $\mathbf{92.6 \pm 2.8}$ & -- & -- \\
+			Dw & $\mathbf{96.8 \pm 1.8}$ & $\mathbf{92.6 \pm 1.6}$ & -- & $73.7 \pm 2.1^\dagger$ \\
+			Aw & -- & -- & -- & $81.1 \pm 1.7^\dagger$ \bigstrut[b]\\
+			\hline
+			CNN-5 (30 semillas) & $95.2 \pm 1.8$ & $91.9 \pm 1.8$ & $57.9 \pm 5.6$ & $72.7 \pm 1.8$ \bigstrut[t]\\
+			CNN-5 + aumento de datos$^\ddagger$ & -- & -- & -- & $82.2 \pm 1.2$ \\
+			SVM sobre píxeles & 94.0 & 93.2 & 37.5 & 41.2 \bigstrut[b]\\
+			\hline
+			Artículo, COGP / CNN-5 & 94.6 / 95.4 & 86.4 / 91.0$^*$ & -- & 78.5 / 82.6 \bigstrut\\
+			\hline
+		\end{tabular}
+	\end{table}
+
+	En las caras (FEI\_1 y JAFFE), ninguna estrategia se distingue de otra en test (Kruskal-Wallis $p=0.12$ en FEI\_1 y $p=0.85$ en JAFFE) ni de la CNN-5 tras la corrección de Holm. La diferencia más grande, C1 $>$ B en FEI\_1 ($p=0.005$), no sobrevive la corrección. En el fitness de CV de JAFFE, en cambio, sí hay una diferencia que la sobrevive, ya que C, C1 y D (87--88\,\%) superan a B y B1 (83\,\%) con un $p$ de Holm cercano a 0.03. Los bordes ajustan peor el entrenamiento, pero generalizan igual.
+
+	Frente a la CNN-5, COGP empata en las caras, gana en KTH-TIPS y pierde en JAFFE\_SI. Estos resultados se ordenan en tres regímenes según el piso que dan los píxeles (Figura~\ref{fig:regimenes} del Anexo~\ref{anexo:figuras}).
+	\begin{itemize}
+		\item \textbf{FEI\_1 y JAFFE.} Los píxeles ya dan 93 a 94\,\%, y COGP, la CNN-5 y los píxeles quedan a 1 o 2 imágenes de test de distancia (en FEI\_1 una imagen vale 2 puntos). Con conjuntos tan pequeños y un piso tan alto, no queda margen para que un extractor de características marque diferencias.
+		\item \textbf{KTH-TIPS.} Los píxeles dan 41\,\%, y COGP con operadores fijos (B y C) llega a 85.9\,\%. Una textura es una estadística local, que COGP resume bien con pocos filtros y \textit{pooling}, mientras que la CNN-5, con millones de parámetros y 480 imágenes, se sobreajusta (Sección~\ref{sec:kth}).
+		\item \textbf{JAFFE\_SI.} Todas las estrategias quedan entre 37 y 44\,\%, apenas sobre los píxeles (37.5\,\%), y la CNN-5 las supera a todas (57.9\,\%, $p<0.01$). La única diferencia entre estrategias con $p<0.05$ es D $>$ B ($p=0.04$), que no sobrevive la corrección.
+	\end{itemize}
+
+	El mal resultado en JAFFE\_SI llevó a buscar un error en el código o en los datos, sin encontrarlo. Ninguna imagen de test está repetida en entrenamiento, el código reproduce el artículo en los otros datasets, y con el mismo escalado y la misma SVM los píxeles dan 37.5\,\% y COGP 40.7\,\%. La causa está en cómo se mide el fitness, como se muestra a continuación.
+
+\subsection{Sobreajuste del fitness}
+\label{sec:sobreajuste}
+
+	El fitness de COGP es la accuracy de una validación cruzada con una partición fija en 5 pliegues, y cada corrida evalúa unos 25\,000 árboles sobre ella. Si la evolución explota particularidades de esa partición, el fitness deja de estimar la generalización \cite{cawley2010}. Para medirlo, se reevaluó el mejor árbol de cada corrida con una partición que la evolución no vio, usando otra semilla para los pliegues y, en JAFFE\_SI, dejando una persona fuera en cada pliegue (Tabla~\ref{tab:sobreajuste} y Figura~\ref{fig:sobreajuste}).
+
+	\begin{table}[H]
+		\centering
+		\caption{Fitness de CV del mejor árbol de cada corrida con la partición de la evolución y con otra partición, accuracy de test (\%) y correlación de Spearman entre el CV y el test dentro del \textit{Hall of Fame}. La SVM sobre píxeles no se ve afectada al cambiar la partición (30.7 y 32.2\,\% en JAFFE\_SI).}
+		\label{tab:sobreajuste}
+		\small
+		\begin{tabular}{lcccc}
+			\hline
+			\textbf{Dataset} & \textbf{CV evolución} & \textbf{CV otra partición} & \textbf{Test} & \textbf{$\rho$(CV, test)} \bigstrut\\
+			\hline
+			FEI\_1 & 97.9 & 94.6 & 94.8 & 0.03 \bigstrut[t]\\
+			JAFFE & 85.8 & 81.1 & 91.4 & 0.12 \\
+			KTH-TIPS & 88.2 & 85.8 & 83.8 & 0.80 \\
+			JAFFE\_SI & 60.0 & 54.4 & 41.2 & 0.39 \bigstrut[b]\\
+			\hline
+		\end{tabular}
+	\end{table}
+
+	Cambiar la partición baja el CV entre 2 y 6 puntos en todos los datasets, lo que indica que parte del fitness es sobreajuste a la partición. En FEI\_1 el CV con la nueva partición ya coincide con el test. En JAFFE el test supera al CV porque las personas de test también están en entrenamiento. En KTH-TIPS el fitness casi no se infla y además ordena bien los árboles ($\rho=0.80$), de modo que la evolución elige árboles que generalizan, y por eso ahí COGP obtiene su mejor resultado relativo. En JAFFE\_SI, en cambio, quedan unos 13 puntos entre el CV nuevo y el test. Como los árboles se eligieron con las mismas 7 personas, cualquier validación cruzada sobre ellas sigue inflada, y la evolución termina sobreajustada a las personas de entrenamiento y no solo a la partición.
+
+	\insertimage[\label{fig:sobreajuste}]{p/critica1_sobreajuste.png}{width=\linewidth}{Accuracy de entrenamiento, fitness de CV y test del mejor árbol de cada corrida (líneas delgadas) y su media (línea gruesa), junto a la SVM sobre píxeles (línea punteada), que no pasó por la selección evolutiva.}
+
+	Con 7 personas en entrenamiento, cada pliegue valida con 1 o 2 personas, y un árbol puede obtener un buen fitness reconociendo rasgos de esas personas en lugar de la expresión. Esto explica también que en JAFFE\_SI el tamaño del árbol se correlacione con el fitness ($\rho=0.57$, $p<0.001$) pero no con el test ($\rho=0.08$, $p=0.62$), porque los árboles más grandes ajustan mejor la validación sin generalizar mejor. La Sección~\ref{sec:mo} muestra que reducir el tamaño con el enfoque multiobjetivo no cierra la brecha.
+
+\subsection{Comparación con la CNN-5 en KTH-TIPS}
+\label{sec:kth}
+
+	En KTH-TIPS nuestra CNN-5 dio 70.7\,\%, unos 12 puntos menos que la del artículo (82.6\,\%). Como el artículo no especifica la arquitectura completa ni el optimizador, se hizo un barrido de 24 configuraciones (16/32, 32/64 o 64/128 filtros, kernel de 3 o 5, densa de 128 o 256, y Adadelta o Adam), y se eligió una por validación cruzada de 5 pliegues solo en entrenamiento. La elegida (32/64 filtros de $5\times5$, densa de 256 y Adam) dio $72.7 \pm 1.8$\,\% en 30 semillas, y el test de las 24 configuraciones fue de 63.3 a 76.2\,\%, sin que ninguna se acercara a 82.6.
+
+	El diagnóstico del entrenamiento mostró que los pesos sí se actualizan, porque la pérdida llega a casi cero y la accuracy de entrenamiento a 100\,\%. El problema es el sobreajuste de una red con 7.3 millones de parámetros entrenada con 480 imágenes. Con otras cuatro particiones de entrenamiento y test el resultado es similar ($74.5 \pm 4.9$\,\%), así que nuestra partición no es más difícil. Con \textbf{aumento de datos} (giros de $90^\circ$ y espejos al azar en cada \textit{batch}), la CNN-5 llega a $82.2 \pm 1.2$\,\%, el valor del artículo (Figura~\ref{fig:cnnkth}). Es probable que el artículo haya usado algún tipo de aumento, aunque no lo declara.
+
+	\insertimage[\label{fig:cnnkth}]{p/critica2_cnn_kth.png}{width=0.85\linewidth}{Accuracy de test en KTH-TIPS de las variantes de la CNN-5 y de las estrategias de COGP. Las líneas verticales marcan los valores del artículo para COGP (78.5) y la CNN-5 (82.6).}
+
+	B y C superan a la CNN-5 elegida por CV ($p<0.001$) y también a la CNN-5 con aumento de datos ($p=0.006$ y $p=0.023$). A supera a la elegida por CV ($p<0.001$) y empata con la aumentada ($p=0.07$), y Dw empata con la elegida ($p=0.49$). La comparación con aumento de datos no es en igualdad de condiciones, porque la CNN-5 ve en cada época versiones rotadas y reflejadas de las imágenes y COGP no. Aun así, B y C la superan.
+
+	Entre estrategias, B y C empatan (85.94 y 85.94\,\%) y ambas superan a A (79.4\,\%, con $p=0.016$ y $p=0.028$). Al comparar solo A, B y C, la diferencia entre A y B sobrevive la corrección de Holm ($p=0.049$). La hipótesis declarada antes de correr, que en texturas la familia de textura sería mejor que la de bordes, \textbf{no se cumple}. Lo que mejora el test es disponer de operadores fijos, sean de bordes o de textura. El conjunto restringido Dw pierde unos 6 puntos frente a A, a diferencia de las caras, donde D y Dw igualan a las demás.
+
+\subsection{Operadores que emergen}
+\label{sec:operadores}
+
+	Para medir qué operadores adopta la evolución se agruparon las primitivas en familias y se calculó el porcentaje de nodos internos de cada familia en los 10 árboles del \textit{Hall of Fame} de cada corrida (Figura~\ref{fig:familias}; la de KTH-TIPS es la Figura~\ref{fig:familiaskth} del Anexo~\ref{anexo:figuras}).
+
+	\insertimage[\label{fig:familias}]{p/familias_heatmap_hof.png}{width=\linewidth}{Porcentaje de nodos internos por familia de operadores en FEI\_1 y JAFFE (promedio del \textit{Hall of Fame} de cada corrida; media $\pm$ desviación estándar entre corridas). ``Convolución (aprendida)'' es la convolución con pesos al azar de COGP, que en A--D no se ajustan.}
+
+	\paragraph{Operadores más frecuentes (\ref{q:p1}).}
+	El \textit{pooling} aparece en todos los árboles y ocupa entre un 21 y un 35\,\% de los nodos en todas las estrategias y datasets, por lo que resumir por zonas es la operación que nunca falta. Con el conjunto original, el reescalado (\texttt{Abs}, \texttt{Sqrt}, \texttt{ReLU}) y la convolución le siguen, con 20 a 30\,\% cada uno. Cuando se ofrecen bordes o textura, \textbf{la evolución los adopta y reemplaza con ellos parte de la convolución}. En FEI\_1, B dedica un 31\,\% de los nodos a bordes y la convolución baja de 21 a 8\,\%, y en JAFFE, C dedica un 22\,\% a textura y la convolución baja de 23 a 5\,\%. En KTH-TIPS ocurre lo mismo, con un 31\,\% de bordes en B y un 22\,\% de textura en C, y la convolución baja de 17\,\% (A) a 9--10\,\%. Restringidos a la primera capa (B1), los bordes se usan la mitad que en B (15 frente a 31\,\% en FEI\_1, $p=0.04$). En D, la convolución pasa a ser el 66\,\% de los nodos, y en Dw en KTH-TIPS el 73\,\%.
+
+	Dentro de la textura domina Gabor, con parámetros que dependen del dataset. En FEI\_1 prefiere kernels de $7\times7$ a $45^\circ$, y en JAFFE de $5\times5$ a $0^\circ$, $45^\circ$ y $135^\circ$. A $45^\circ$ o $135^\circ$, Gabor funciona casi como un detector de bordes orientado.
+
+	\paragraph{Cambio según el dataset (\ref{q:p2}).}
+	La familia adoptada depende más de lo que se ofrece que del dataset, aunque hay diferencias. Cuando bordes y textura compiten (E), en FEI\_1 ambos se usan en proporción similar (18 y 16\,\%), y en JAFFE gana la textura (21 frente a 5\,\%), al punto de que 2 de los 3 mejores árboles de E en JAFFE no usan bordes. En FEI\_1, E pone los bordes \textit{sobre} la textura, al revés de la jerarquía de H, como en \texttt{SobelFilter(DoG(Gabor(Image0, 135°, 7)))}. H, a su vez, usa la jerarquía en sus 6 corridas aunque es opcional. Con personas nuevas (JAFFE\_SI) el patrón de adopción no cambia respecto de JAFFE ($p=0.57$ para bordes en B y $p=0.22$ para textura en C; Anexo~\ref{anexo:figuras}). Ese resultado describe lo que prefiere la evolución y no lo que funciona, ya que con 40\,\% de test esos árboles no generalizan.
+
+	En resumen, cambiar las primitivas cambia qué operadores aparecen, pero en las caras no cambia la accuracy de test. Solo en texturas, donde el piso es bajo y el fitness predice el test, los operadores fijos mejoran el resultado.
+
+\subsection{Importancia de los pesos de los filtros}
+\label{sec:filtros}
+
+	Como la mutación de efímeros no funciona, los pesos de los filtros de A a D quedan fijos desde que se crean. La estrategia D, con solo 5 primitivas, iguala a todas en test (95.4\,\% en FEI\_1 y 91.4\,\% en JAFFE) y obtiene el mayor fitness de CV del diseño original (98.7 y 87.9\,\%), aunque el 66\,\% de sus nodos son convoluciones con pesos al azar. Dw corrige el rango de los pesos y agrega una mutación que sí los ajusta. Con ello sube el CV en 0.3 puntos en FEI\_1 ($p=0.57$) y 1.7 en JAFFE ($p=0.03$), pero el test no cambia ($p\geq0.19$).
+
+	Para ver cuánto importan los filtros evolucionados, se reemplazaron los filtros de cada mejor árbol por filtros al azar (20 sorteos por árbol), manteniendo la estructura (Figura~\ref{fig:filtros} del Anexo~\ref{anexo:figuras}). El CV cae entre 6 y 16 puntos, pero el test solo entre 0.5 y 3 puntos (28 árboles de A y D, $p=0.005$). La caída del CV se explica sobre todo por sesgo de selección, ya que los filtros sobrevivieron porque daban un buen fitness en esa partición, y esa ventaja no se traslada al test. A y D, con pesos fijos, se comportan como Dw, que sí los ajusta. Esto es coherente con lo que se conoce de las arquitecturas convolucionales con pesos aleatorios \cite{jarrett2009,saxe2011}. En COGP, lo que la evolución encuentra es sobre todo la \textbf{arquitectura} del \textit{pipeline} (qué operadores, en qué orden y con qué \textit{pooling}), más que los valores de los filtros.
+
+\subsection{Complejidad, profundidad y accuracy}
+\label{sec:complejidad}
+
+	Para responder \ref{q:p3}, la Tabla~\ref{tab:spearman} muestra la correlación de Spearman entre la complejidad del mejor árbol y su accuracy, con todas las corridas de cada dataset. El tamaño no predice el test en las caras ($|\rho|\leq0.10$), y \textbf{los árboles más profundos no son mejores} en ningún dataset. En KTH-TIPS aparece una correlación positiva débil entre tamaño y test ($\rho=0.44$, $p=0.04$), pero está confundida con la estrategia, porque Dw produce los árboles más chicos y el peor test. Dentro de cada estrategia aparecen correlaciones aisladas (por ejemplo, $\rho=0.80$ entre tamaño y test para A en JAFFE, $p=0.03$), que no sobreviven una corrección por las decenas de pruebas hechas. La figura correspondiente está en el Anexo~\ref{anexo:figuras}.
+
+	\begin{table}[H]
+		\centering
+		\caption{Correlación de Spearman entre la complejidad del mejor árbol y su accuracy, con todas las corridas de cada dataset ($p$ entre paréntesis).}
+		\label{tab:spearman}
+		\small
+		\begin{tabular}{lcccc}
+			\hline
+			\textbf{Dataset} & \textbf{Corridas} & \textbf{Tamaño -- test} & \textbf{Profundidad -- test} & \textbf{Tamaño -- CV} \bigstrut\\
+			\hline
+			FEI\_1 & 71 & 0.06 (0.62) & $-0.08$ (0.52) & 0.14 (0.24) \bigstrut[t]\\
+			JAFFE & 71 & 0.10 (0.43) & 0.04 (0.72) & 0.10 (0.41) \\
+			JAFFE\_SI & 36 & 0.08 (0.62) & $-0.04$ (0.83) & 0.57 ($<0.001$) \\
+			KTH-TIPS & 21 & 0.44 (0.04) & 0.42 (0.06) & 0.61 (0.003) \bigstrut[b]\\
+			\hline
+		\end{tabular}
+	\end{table}
+
+	El tamaño depende más de la estrategia que del problema. Con el conjunto original los árboles crecen mucho más en JAFFE (62 nodos) que con los conjuntos que incluyen operadores fijos (33 a 42 nodos), sin ganar accuracy.
+
+\subsection{Programas más simples con optimización multiobjetivo}
+\label{sec:mo}
+
+	A\_mo agrega el número de nodos como segundo objetivo. La Tabla~\ref{tab:mo} compara los tres criterios para elegir el árbol del frente con el mejor árbol de A.
+
+	\begin{table}[H]
+		\centering
+		\caption{Nodos, fitness de CV y test (\%) del árbol elegido del frente de Pareto de A\_mo según cada criterio y del mejor árbol de A. Media entre semillas (7 en caras, 5 en JAFFE\_SI).}
+		\label{tab:mo}
+		\small
+		\setlength{\tabcolsep}{4.5pt}
+		\begin{tabular}{lccc ccc ccc}
+			\hline
+			& \multicolumn{3}{c}{\textbf{FEI\_1}} & \multicolumn{3}{c}{\textbf{JAFFE}} & \multicolumn{3}{c}{\textbf{JAFFE\_SI}} \bigstrut\\
+			\textbf{Árbol} & Nodos & CV & Test & Nodos & CV & Test & Nodos & CV & Test \bigstrut[b]\\
+			\hline
+			A, mejor CV & 36.3 & 97.3 & 95.1 & 62.1 & 86.0 & 91.4 & 55.0 & 59.4 & 41.6 \bigstrut[t]\\
+			A\_mo, máxima CV & 19.1 & 97.9 & 94.9 & 44.3 & 85.8 & 91.4 & 49.6 & 61.4 & 44.4 \\
+			A\_mo, compacto & 13.7 & 97.3 & 94.9 & 27.9 & 85.2 & 92.4 & 42.8 & 61.1 & 41.6 \\
+			A\_mo, rodilla & 12.4 & 96.8 & 94.9 & 15.9 & 82.9 & 91.0 & 15.4 & 55.9 & 36.2 \bigstrut[b]\\
+			\hline
+		\end{tabular}
+	\end{table}
+
+	En las caras \textbf{se obtienen programas mucho más simples sin perder accuracy} (\ref{q:p7}). En FEI\_1 la rodilla del frente tiene 12 nodos, un tercio de los 36 de A, con el mismo test, y en JAFFE el árbol compacto tiene 28 nodos frente a 62, con un punto más de test. Los frentes de Pareto (Figura~\ref{fig:frentes} del Anexo~\ref{anexo:figuras}) muestran que una sola convolución sube el CV de JAFFE de 71 a 79\,\% y que después cada nodo adicional aporta poco. El mejor test, además, no está en el máximo de CV.
+
+	En JAFFE\_SI ningún criterio cierra la brecha entre el CV y el test. Un árbol tres veces más chico (la rodilla) obtiene un test todavía menor (36.2\,\%), y la CNN-5 sigue muy por encima (57.9\,\%). En los frentes de las 5 semillas, la brecha entre el CV y el test de cada árbol no depende de su tamaño ($\rho=0.05$, $p=0.74$ en los árboles con filtros; Figura~\ref{fig:mojsi}). El sobreajuste no viene de árboles grandes, sino de un fitness medido sobre las mismas 7 personas, y corregirlo exige cambiar cómo se mide el fitness más que limitar la complejidad del árbol.
+
+	\insertimage[\label{fig:mojsi}]{p/mo_frentes_JAFFE_SI.png}{width=\linewidth}{Frentes de Pareto de A\_mo en JAFFE\_SI (5 semillas). A la izquierda, el CV de cada punto del frente y el test del mismo árbol, junto a A y A\_nsga. A la derecha, la brecha entre el CV y el test de cada árbol frente a su número de nodos.}
+
+	A\_nsga da el mismo test que A en los tres datasets ($p>0.2$), así que el cambio de algoritmo no afecta y lo que reduce el tamaño es el segundo objetivo. Con él, el tamaño medio de la población de A\_mo se estabiliza en unos 22 nodos, mientras que en A y A\_nsga crece durante toda la corrida (Anexo~\ref{anexo:figuras}).
+
+\subsection{Diversidad estructural}
+\label{sec:diversidad}
+
+	Para responder \ref{q:p4}, como medida de diversidad estructural se usó la desviación estándar del número de nodos en la población, en cada generación (Figura~\ref{fig:diversidad}). Es una medida aproximada, porque dos árboles distintos pueden tener el mismo tamaño.
+
+	\insertimage[\label{fig:diversidad}]{p/diversidad.png}{width=\linewidth}{Tamaño medio de la población (arriba) y su desviación estándar (abajo, medida de diversidad estructural) por generación, promedio entre semillas.}
+
+	En los cuatro datasets la diversidad cae de unos 13 nodos de desviación a 3--7 en las primeras 10 a 15 generaciones. \textbf{La población converge temprano}, y después la evolución refina variantes de pocos árboles. Esto coincide con la convergencia del fitness, que en la mayoría de las corridas mejora poco después de la generación 20 a 30 (Anexo~\ref{anexo:figuras}). Contribuyen a ello el torneo de tamaño 7, que impone una presión de selección alta, y que cerca del 20\,\% de los hijos sean copias exactas (Anexo~\ref{anexo:codigo}). Las estrategias con más operadores fijos y D convergen más (2.5 a 5 nodos de desviación) que A (unos 7). Solo el multiobjetivo conserva la diversidad, con unos 8 nodos de desviación en FEI\_1, 10 en JAFFE y 15 en JAFFE\_SI, porque mantiene en la población árboles de todos los tamaños del frente. Al mismo tiempo, en A el tamaño medio crece durante toda la corrida (de 32 a 38--77 nodos según el dataset), sin ganancia de accuracy.
+
+\subsection{Interpretabilidad}
+\label{sec:interpretabilidad}
+
+	Para leer un árbol se lo dibujó por bloques. Cada rama que llega a la concatenación es una fila, con sus operadores y parámetros, el tamaño del mapa que entrega y la accuracy de test que se obtiene con esa rama sola y sin ella (reentrenando la SVM). Las Figuras~\ref{fig:arbolfei} y \ref{fig:arboljaffe} muestran los árboles más chicos de FEI\_1 y JAFFE.
+
+	\insertimage[\label{fig:arbolfei}]{p/arbol_bloques_A_mo_FEI_1_seed13.png}{width=0.9\linewidth}{Mejor árbol de A\_mo en FEI\_1 (semilla 13), 12 nodos y 94\,\% de test, dibujado por bloques.}
+
+	El árbol de FEI\_1 tiene 12 nodos y dos ramas. La primera aplica una convolución de $5\times5$, un \textit{max-pooling} de $4\times2$ y el valor absoluto, y se puede leer como un detector que filtra la imagen, la resume por zonas y toma la magnitud de la respuesta. Esa rama sola da 98\,\% de test. La segunda solo reduce la imagen con \textit{pooling} y, al agregarla, el test baja a 94\,\%. Hay entonces ramas que restan, y el árbol elegido por el fitness no siempre es la mejor versión de sí mismo.
+
+	\insertimage[\label{fig:arboljaffe}]{p/arbol_bloques_B_JAFFE_seed03.png}{width=0.9\linewidth}{Mejor árbol de B en JAFFE (semilla 3), 17 nodos y 94.5\,\% de test, dibujado por bloques.}
+
+	El árbol de JAFFE (Figura~\ref{fig:arboljaffe}) tiene 17 nodos y dos ramas con convoluciones de pesos al azar seguidas de \textit{pooling}, y no usa los bordes que tenía disponibles. Cada rama sola da entre 88 y 92\,\%, lo que indica que la información está repartida entre ambas. Su primera rama suma la imagen convolucionada con la imagen original ($0.40\cdot\mathrm{Conv}(I) + 0.71\cdot I$). Es una \textbf{conexión residual}, como las de las ResNet \cite{he2016}, que surgió sin estar definida en el conjunto de funciones. Las funciones de agregación permiten que esta estructura aparezca, y su frecuencia y su efecto quedan como trabajo futuro (Sección~\ref{sec:futuro}).
+
+	Los árboles con operadores fijos se leen con más facilidad, porque sus nodos tienen un significado conocido. En el árbol de C1 en FEI\_1 de la semilla 5 (24 nodos y 96\,\%; Anexo~\ref{anexo:figuras}), ambas ramas parten con un filtro de Gabor de $45^\circ$ y $7\times7$ sobre la entrada, seguido de \textit{pooling} y raíz cuadrada, y los mapas intermedios conservan la estructura de la cara, con los ojos y la boca. En KTH-TIPS, el mejor árbol de B de la semilla 2 (45 nodos y 4 ramas) repite la secuencia Prewitt $\rightarrow$ \textit{pooling} $\rightarrow$ Sobel en 3 de sus 4 ramas, es decir, bordes de bordes a distintas escalas. Cada rama sola da entre 46 y 62\,\%, juntas 85.8\,\%, y quitar cualquiera cuesta entre 3 y 6 puntos.
+
+	En síntesis (\ref{q:p5}), los árboles pequeños son interpretables como \textit{pipelines}. Se puede leer qué operaciones se aplican, en qué orden y cuánto aporta cada rama, y se pueden ver las imágenes intermedias. Lo que no indican es qué zonas de la imagen pesan en la decisión, información que queda en los pesos de la SVM sobre miles de características. Los árboles grandes (más de 50 nodos, frecuentes en A) son difíciles de leer, lo que da otra razón para preferir el enfoque multiobjetivo.
+
+\subsection{Transferencia entre datasets}
+\label{sec:transferencia}
+
+	Para estudiar la transferencia (\ref{q:p6}) se aplicó el mejor árbol de cada corrida de A, B y C a otro dataset, reentrenando solo la SVM (Figura~\ref{fig:transferencia} del Anexo~\ref{anexo:figuras}). La transferencia es asimétrica. Hacia FEI\_1 todo funciona (93 a 96\,\%, frente a 94.6\,\% del árbol nativo), incluso con árboles evolucionados en texturas, pero en FEI\_1 los píxeles ya dan 94\,\%. De FEI\_1 a JAFFE se pierden 5.7 puntos, y de KTH-TIPS a JAFFE, 11.8. Entre caras y texturas la transferencia falla, y los árboles de caras pierden entre 25 y 32 puntos en KTH-TIPS, aun con operadores de textura (C). Hacia JAFFE\_SI ningún árbol sirve, y todos quedan entre 37 y 40\,\%, al nivel de los píxeles. JAFFE y JAFFE\_SI no se cruzan, porque comparten imágenes.
+
+	Por estrategia hay una excepción llamativa (Figura~\ref{fig:transfdetalle} del Anexo~\ref{anexo:figuras}). Los árboles de A y de Dw evolucionados en KTH-TIPS dan $45.0 \pm 11.9$ y $47.9 \pm 2.4$\,\% en JAFFE\_SI, más que los árboles nativos de A (41.6\,\%). Esto es coherente con que los árboles nativos estén sobreajustados a las personas de entrenamiento, pero con 5 y 3 semillas es solo un indicio.
+
+	Los árboles transfieren bien entre problemas parecidos y hacia problemas fáciles, pero lo que aprenden depende del tipo de imagen, y un \textit{pipeline} para expresiones no sirve para texturas ni al revés.
+
+\subsection{Costo en parámetros}
+\label{sec:parametros}
+
+	Un árbol de COGP aporta entre 20 y 300 parámetros (pesos de filtros, tamaños de \textit{pooling} y pesos de agregación), y el resto corresponde a la SVM lineal, que crece con el número de características. En total, cada estrategia usa entre 500 y 15\,000 parámetros, y la CNN-5 entre 1.6 y 7.3 millones, es decir, entre 260 y 8\,800 veces más (Figuras~\ref{fig:parametros} y \ref{fig:paramsmetodo} del Anexo~\ref{anexo:figuras}). Incluso la SVM sobre píxeles usa más parámetros que COGP. En las caras COGP iguala a la CNN-5 con unas 1\,000 veces menos parámetros, y en KTH-TIPS la supera con unos 14\,000 frente a 7.3 millones. En JAFFE\_SI la CNN-5 gana con 1.6 millones contra unos 3\,500.

@@ -1,0 +1,32 @@
+% ------------------------------------------------------------------------------
+% 1. INTRODUCCIÓN
+% ------------------------------------------------------------------------------
+\section{Introducción}
+\label{sec:intro}
+
+	La clasificación de imágenes está dominada por las redes neuronales convolucionales (CNN), que aprenden a la vez las características y el clasificador. Una CNN exige diseñar a mano su arquitectura, tiene millones de parámetros que se ajustan por gradiente y entrega una solución difícil de interpretar. La programación genética (GP) ofrece una alternativa, porque cada individuo no es un vector de parámetros sino un programa completo de procesamiento de imágenes, y la evolución decide qué operadores usar, en qué orden y con qué profundidad \cite{koza1992}.
+
+	COGP (\textit{Convolutional Operators GP}), de Bi, Xue y Zhang \cite{bi2019}, sigue esa idea. Cada individuo es un árbol con tipos que aplica convoluciones, \textit{pooling} y operaciones entre imágenes, concatena los mapas resultantes en un vector de características y lo entrega a una SVM lineal. El fitness es la accuracy de validación cruzada de esa SVM sobre el conjunto de entrenamiento.
+
+	Este proyecto no busca maximizar la accuracy, sino estudiar \textbf{qué operadores de procesamiento visual emergen} cuando cambia el conjunto de primitivas y el problema. A partir de la implementación pública de COGP \cite{cogpcode} se definieron diez conjuntos de funciones (estrategias), entre ellos el original (A), uno orientado a bordes (B), uno a textura (C) y uno restringido (D), y se evaluaron en cuatro problemas. Dos son de expresiones faciales (FEI\_1 y JAFFE), el tercero es una versión de JAFFE con personas distintas en entrenamiento y test (JAFFE\_SI) y el cuarto es de texturas (KTH-TIPS). En total se hicieron 199 corridas de COGP, además de dos referencias, una SVM lineal sobre los píxeles y la CNN-5 del artículo original.
+
+	El trabajo responde las preguntas de investigación del enunciado.
+	\begin{enumerate}[label=\textbf{P\arabic*.}, ref=P\arabic*]
+		\item\label{q:p1} ¿Qué operadores aparecen con mayor frecuencia en los mejores individuos?
+		\item\label{q:p2} ¿Los operadores seleccionados cambian dependiendo del dataset?
+		\item\label{q:p3} ¿Existe relación entre la complejidad del árbol y la accuracy? ¿Los programas más profundos son necesariamente mejores?
+		\item\label{q:p4} ¿Qué ocurre con la diversidad estructural durante la evolución?
+		\item\label{q:p5} ¿Los pipelines evolucionados son interpretables visualmente?
+		\item\label{q:p6} ¿Una solución evolucionada sobre un dataset puede transferirse parcialmente a otro?
+		\item\label{q:p7} ¿Es posible obtener programas significativamente más simples sin pérdida importante de accuracy?
+	\end{enumerate}
+
+	Durante los avances surgieron además dos preguntas que el informe también aborda, por qué COGP gana a la CNN-5 en unos datasets y pierde en otros, y por qué nuestra CNN-5 rinde menos que la del artículo en KTH-TIPS.
+
+	\paragraph{Principales resultados.}
+	\begin{itemize}
+		\item Se reprodujeron los resultados del artículo con el conjunto original (95.1\,\% frente a 94.6\,\% en FEI\_1 y 79.4\,\% frente a 78.5\,\% en KTH-TIPS). Al revisar el código se encontró que los pesos de los filtros nunca mutan, por lo que en COGP evoluciona la combinación de operadores y no los filtros.
+		\item Con los datasets utilizados, cambiar las primitivas cambia qué operadores aparecen, pero solo en KTH-TIPS cambia la accuracy de test, donde los operadores fijos de bordes o de textura mejoran unos 6.5 puntos sobre el conjunto original. FEI\_1 y JAFFE son problemas pequeños en que los píxeles ya superan el 93\,\%, de modo que no dejan margen para distinguir estrategias.
+		\item El desempeño de COGP depende de que la validación cruzada del fitness prediga el test. Cuando lo hace, COGP iguala o supera a la CNN-5 con cientos a miles de veces menos parámetros. Con personas nuevas (JAFFE\_SI), la evolución se sobreajusta a las personas de entrenamiento.
+		\item Hay programas mucho más simples (5 primitivas, o 12 a 16 nodos con optimización multiobjetivo) que no pierden accuracy y se pueden leer rama por rama.
+	\end{itemize}

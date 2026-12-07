@@ -1,0 +1,33 @@
+% ------------------------------------------------------------------------------
+% 2. ESTADO DEL ARTE
+% ------------------------------------------------------------------------------
+\section{Estado del arte}
+\label{sec:estado}
+
+\subsection{Programación genética para clasificación de imágenes}
+
+	En GP cada individuo es un programa, normalmente un árbol de sintaxis cuyos nodos internos son funciones y cuyas hojas son terminales (entradas y constantes) \cite{koza1992}. La población evoluciona con selección, cruzamiento (intercambio de subárboles) y mutación (reemplazo de un subárbol por uno aleatorio). En GP con tipos (STGP) \cite{montana1995}, cada función declara el tipo de sus entradas y de su salida, y los operadores genéticos solo generan árboles que respetan esos tipos. Esto permite imponer una estructura por capas, por ejemplo que el \textit{pooling} solo se aplique a imágenes filtradas y que la raíz siempre entregue un vector.
+
+	Los primeros métodos de GP para imágenes evolucionaban clasificadores completos sobre píxeles. 2TGP \cite{alsahaf2012}, por ejemplo, tiene una capa de agregación que extrae estadísticas de regiones de la imagen y una de clasificación, pero cada programa produce una sola característica de alto nivel, lo que limita su uso en problemas multiclase. MOGP \cite{shao2014} propuso una estructura por capas (entrada, filtrado, \textit{pooling}, concatenación y salida) que entrega muchas características, las reduce con PCA y las clasifica con una SVM lineal, y optimiza a la vez el error y la complejidad. En paralelo, el aprendizaje profundo evolutivo usa algoritmos genéticos para buscar la arquitectura y los pesos de una CNN, como EvoCNN \cite{sun2020}. Estos métodos heredan el costo y la falta de interpretabilidad de las CNN.
+
+\subsection{COGP}
+\label{sec:cogp}
+
+	COGP \cite{bi2019} combina ambas líneas. Toma de MOGP la idea de un programa que entrega muchas características para una SVM lineal, y de las CNN los operadores de convolución y \textit{pooling}. El árbol tiene cinco tipos de capa, que son entrada, convolución, \textit{pooling}, una capa flexible de convolución o \textit{pooling} y concatenación. Las capas fijas imponen el orden, y la flexible permite que la profundidad del árbol, y con ella la del \textit{pipeline}, emerja de la evolución.
+
+	El conjunto de funciones original tiene cinco familias.
+	\begin{itemize}
+		\item \textbf{Convolución} (\texttt{Conv}), con un filtro de $3\times3$, $5\times5$ o $7\times7$ cuyos pesos son enteros aleatorios en $\{-5,\dots,5\}$.
+		\item \textbf{Agregación} (\texttt{Add}, \texttt{Sub}), que mezcla dos imágenes con pesos $n_1, n_2 \in [0,1)$.
+		\item \textbf{Reescalado} (\texttt{Abs}, \texttt{Sqrt}, \texttt{ReLU}).
+		\item \textbf{\textit{Pooling}} (\texttt{MaxP} y \texttt{ZMaxP}, este último con relleno de ceros), con ventanas de 2 o 4.
+		\item \textbf{Concatenación} (\texttt{Root2} a \texttt{Root4}), que aplana y une los mapas de 2 a 4 ramas en el vector de características.
+	\end{itemize}
+
+	Para evaluar un árbol se transforma cada imagen de entrenamiento en su vector de características, se normaliza con MinMax y se entrena una SVM lineal. El fitness es la accuracy media de una validación cruzada de 5 pliegues. Al final, el mejor árbol transforma los conjuntos de entrenamiento y test, se reentrena la SVM con todo el entrenamiento y se mide la accuracy de test. El artículo usa una población de 500, 50 generaciones, inicialización \textit{ramped half-and-half}, torneo de tamaño 7, elitismo de 1\,\%, cruzamiento 0.5, mutación 0.49 y profundidad de 2 a 8. Justifica la tasa de mutación alta para que los pesos de los filtros cambien durante la evolución.
+
+	El artículo evalúa COGP en seis datasets (FEI\_1, FEI\_2, ORL, JAFFE, VGDB y KTH) contra 11 métodos, que incluyen cinco clasificadores sobre píxeles, cuatro descriptores (LBP, uLBP, HOG y SIFT) con SVM y dos CNN (CNN-5 y CNN-8). Reporta que COGP es competitivo, con 94.60\,\% en FEI\_1 (95.40\,\% la CNN-5) y 78.49\,\% en KTH (82.56\,\% la CNN-5), y que los árboles pueden ser profundos o superficiales según el problema. Su análisis estructural se limita a mostrar un árbol de ejemplo. Este proyecto extiende ese análisis, comparando conjuntos de primitivas y estudiando la estructura, la complejidad y la transferencia de los programas evolucionados.
+
+\subsection{Filtros aleatorios y sobreajuste en la selección de modelos}
+
+	Dos resultados de la literatura ayudan a interpretar lo que se observa más adelante. El primero es que una arquitectura convolucional con pesos aleatorios, seguida de \textit{pooling} y de un clasificador lineal, logra un desempeño cercano al de la misma arquitectura entrenada \cite{jarrett2009,saxe2011}, de modo que buena parte del rendimiento se debe a la arquitectura y no a los pesos. El segundo es que optimizar un criterio de validación cruzada con muchas evaluaciones sobre la misma partición sobreajusta ese criterio, y su valor deja de ser un buen estimador del error de generalización \cite{cawley2010}. En COGP, cada corrida evalúa unos 25\,000 árboles con la misma partición en 5 pliegues.

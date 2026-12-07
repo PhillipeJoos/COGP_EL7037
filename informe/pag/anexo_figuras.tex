@@ -1,0 +1,60 @@
+% ------------------------------------------------------------------------------
+% ANEXO: FIGURAS COMPLEMENTARIAS
+% ------------------------------------------------------------------------------
+\needspace{12\baselineskip}
+\section{Figuras complementarias}
+\label{anexo:figuras}
+
+\subsection{Métricas por estrategia y convergencia}
+
+	\insertimage[\label{fig:regimenes}]{p/critica1_regimenes.png}{width=0.92\linewidth}{Accuracy de test de COGP (todas las estrategias, con su media y desviación estándar y cada corrida), de la CNN-5 y de la SVM sobre píxeles en los cuatro datasets.}
+
+	\insertimage[\label{fig:metricas}]{p/metricas_todas.png}{width=\linewidth}{Accuracy de test, fitness de CV y tamaño del mejor árbol por estrategia en FEI\_1 y JAFFE (cada punto es una semilla).}
+
+	\insertimage[\label{fig:metricasjsi}]{p/metricas_JAFFE_SI.png}{width=\linewidth}{Accuracy de test, fitness de CV y tamaño del mejor árbol por estrategia en JAFFE\_SI.}
+
+	\insertimage[\label{fig:convergencia}]{p/fitness_evolucion_todas_max.png}{width=0.95\linewidth}{Fitness de CV del mejor individuo por generación en el diseño principal (media entre semillas, con la desviación estándar sombreada).}
+
+\subsection{Operadores, filtros y complejidad}
+
+	\insertimage[\label{fig:familiaskth}]{p/familias_heatmap_hof_KTH.png}{width=0.85\linewidth}{Porcentaje de nodos internos por familia de operadores en KTH-TIPS.}
+
+	\insertimage[\label{fig:filtros}]{p/conv_filters_caida.png}{width=0.75\linewidth}{Caída del CV y del test al reemplazar los filtros del mejor árbol de cada corrida por filtros al azar, manteniendo su estructura (media de 20 sorteos por árbol).}
+
+	\insertimage[\label{fig:familiasjsi}]{p/familias_heatmap_hof_JAFFE_SI.png}{width=\linewidth}{Porcentaje de nodos internos por familia de operadores en JAFFE y JAFFE\_SI (A, B, B1, C, C1 y D).}
+
+	\insertimage[\label{fig:pesos}]{p/conv_pesos_valores.png}{width=0.7\linewidth}{Distribución de los pesos de los filtros en los mejores árboles con el generador original (A, B, C, D y variantes) y con el corregido (Dw). El generador original nunca produce el valor 5.}
+
+	\insertimage[\label{fig:complejidad}]{p/complejidad_vs_desempeno.png}{width=0.85\linewidth}{Tamaño del mejor árbol frente a la accuracy de test y al fitness de CV en el diseño principal (un punto por corrida).}
+
+\subsection{Multiobjetivo}
+
+	\begin{figure}[H]
+		\centering
+		\begin{subfigure}{0.49\linewidth}\centering\includegraphics[width=\linewidth]{p/mo_frente_mediano.png}\caption{Frente mediano de las 7 semillas.}\end{subfigure}\hfill
+		\begin{subfigure}{0.49\linewidth}\centering\includegraphics[width=\linewidth]{p/mo_frente_JAFFE_s7.png}\caption{CV y test de cada punto en JAFFE, semilla 7.}\end{subfigure}
+		\caption{Frentes de Pareto de A\_mo, con la accuracy de CV frente al número de nodos. En (a), los marcadores son la media y la desviación estándar de A y A\_nsga.}
+		\label{fig:frentes}
+	\end{figure}
+
+	\insertimage[\label{fig:moevol}]{p/mo_evolucion.png}{width=\linewidth}{Fitness de CV del mejor árbol (izquierda) y tamaño medio de la población (derecha) por generación en A, A\_nsga y A\_mo.}
+
+\subsection{Transferencia}
+
+	\insertimage[\label{fig:transferencia}]{p/transferencia.png}{width=0.7\linewidth}{Accuracy de test (\%) al aplicar el mejor árbol evolucionado en el dataset de origen (filas) al de destino (columnas), reentrenando solo la SVM. Media de A, B y C, con la diferencia respecto del árbol nativo entre paréntesis.}
+
+	\insertimage[\label{fig:transfdetalle}]{p/transferencia_detalle.png}{width=\linewidth}{Transferencia por estrategia. Accuracy de test en cada destino del árbol nativo y de los árboles evolucionados en los otros datasets (media $\pm$ desviación estándar entre semillas), reentrenando solo la SVM.}
+
+\subsection{Árboles por bloques}
+
+	\insertimage[\label{fig:arbolc1}]{p/arbol_C1_FEI_1_seed05.png}{width=0.75\linewidth}{Mejor árbol de C1 en FEI\_1 (semilla 5, 24 nodos y 96\,\% de test), con una imagen de cada clase y el mapa que entrega cada rama. Ambas ramas parten con Gabor a $45^\circ$ y $7\times7$ sobre la entrada.}
+
+	\insertimage[\label{fig:arbolkth}]{p/arbol_bloques_B_KTH_seed02.png}{width=\linewidth}{Mejor árbol de B en KTH-TIPS (semilla 2, 45 nodos y 85.8\,\% de test).}
+
+	\insertimage[\label{fig:arboljsi}]{p/arbol_bloques_B_JAFFE_SI_seed03.png}{width=\linewidth}{Mejor árbol de B en JAFFE\_SI (semilla 3, 25 nodos y 37.5\,\% de test, lo mismo que los píxeles). Usa bordes (Sobel y Laplaciano), pero ninguna rama generaliza. Cada rama sola da entre 20 y 39\,\%, y sin la rama 1 el test sube a 39.1\,\%.}
+
+\subsection{Parámetros}
+
+	\insertimage[\label{fig:parametros}]{p/accuracy_vs_parametros.png}{width=\linewidth}{Accuracy de test frente al número de parámetros (escala logarítmica) de cada estrategia de COGP (mediana), la SVM sobre píxeles y la CNN-5.}
+
+	\insertimage[\label{fig:paramsmetodo}]{p/parametros_por_metodo.png}{width=\linewidth}{Número de parámetros de cada método en escala logarítmica, separando el árbol de COGP, el árbol con la SVM, la SVM sobre píxeles y la CNN-5.}

@@ -1,0 +1,94 @@
+% Template:     Informe LaTeX
+% Documento:    Archivo principal
+% Versión:      8.4.9 (30/08/2026)
+% Codificación: UTF-8
+%
+% Autor: Pablo Pizarro R.
+%        pablo@ppizarror.com
+%
+% Manual template: [https://template-latex.github.io/informe]
+% Licencia MIT:    [https://opensource.org/licenses/MIT]
+
+% CREACIÓN DEL DOCUMENTO
+\documentclass[
+	spanish, % Idioma: spanish, english, etc.
+	letterpaper, oneside
+]{article}
+
+% INFORMACIÓN DEL DOCUMENTO
+\def\documenttitle {Programación genética con operadores convolucionales (COGP) para clasificación de imágenes}
+\def\documentsubtitle {Informe final -- Proyecto 3 (COGP)}
+\def\documentsubject {Evolución e interpretabilidad de pipelines de procesamiento de imágenes}
+
+\def\documentauthor {Benjamín Bruhn, Phillipe Joos}
+\def\coursename {Computación Evolutiva}
+\def\coursecode {EL7037}
+
+\def\universityname {Universidad de Chile}
+\def\universityfaculty {Facultad de Ciencias Físicas y Matemáticas}
+\def\universitydepartment {Departamento de Ingeniería Eléctrica}
+\def\universitydepartmentimage {departamentos/die}
+\def\universitydepartmentimagecfg {height=1.57cm}
+\def\universitylocation {Santiago de Chile}
+
+% INTEGRANTES, PROFESORES Y FECHAS
+\def\authortable {
+	\begin{tabular}{ll}
+		Integrantes:
+		& \begin{tabular}[t]{l}
+			Benjamín Bruhn \\
+			Phillipe Joos
+		\end{tabular} \\
+		Profesor:
+		& \begin{tabular}[t]{l}
+			Pablo Estévez
+		\end{tabular} \\
+		Auxiliar:
+		& \begin{tabular}[t]{l}
+			Jorge Vergara
+		\end{tabular} \\
+		& \\
+		\multicolumn{2}{l}{Fecha de entrega: 7 de diciembre de 2026} \\
+		\multicolumn{2}{l}{\universitylocation}
+	\end{tabular}
+}
+
+% IMPORTACIÓN DEL TEMPLATE
+\input{template}
+
+% INICIO DE PÁGINAS
+\begin{document}
+
+% PORTADA
+\templatePortrait
+
+% CONFIGURACIÓN DE PÁGINA Y ENCABEZADOS
+\templatePagecfg
+
+% TABLA DE CONTENIDOS - ÍNDICE
+\templateIndex
+
+% CONFIGURACIONES FINALES
+\templateFinalcfg
+
+% ======================= INICIO DEL DOCUMENTO =======================
+
+\input{pag/introduccion}
+\input{pag/estado_arte}
+\input{pag/metodologia}
+\input{pag/resultados}
+\input{pag/conclusiones}
+
+% REFERENCIAS
+\clearpage
+\bibliography{library}
+
+% ANEXOS
+\begin{appendixd}
+	\input{pag/anexo_codigo}
+	\input{pag/anexo_figuras}
+	\input{pag/anexo_ia}
+\end{appendixd}
+
+% FIN DEL DOCUMENTO
+\end{document}

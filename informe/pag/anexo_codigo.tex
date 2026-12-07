@@ -1,0 +1,25 @@
+% ------------------------------------------------------------------------------
+% ANEXO: PARTICULARIDADES DEL CÓDIGO ORIGINAL
+% ------------------------------------------------------------------------------
+\section{Particularidades del código original}
+\label{anexo:codigo}
+
+	El núcleo evolutivo de las estrategias A a D es el de la implementación pública \cite{cogpcode}. Se decidió no corregirlo, para que los resultados fueran comparables con el artículo, y declarar sus particularidades (Tabla~\ref{tab:codigo}). Las estrategias Aw y Dw miden el efecto de las dos primeras.
+
+	\begin{table}[H]
+		\centering
+		\caption{Diferencias entre el artículo y la implementación pública de COGP.}
+		\label{tab:codigo}
+		\small
+		\begin{tabular}{>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{5.4cm}}
+			\hline
+			\textbf{Aspecto} & \textbf{Código} & \textbf{Efecto} \bigstrut\\
+			\hline
+			Mutación de efímeros & En la variación (\texttt{varAnd}), la mitad de las mutaciones llama a \texttt{gp.mutEphemeral} de DEAP. Esa función solo reconoce los efímeros creados con la metaclase de DEAP, y \texttt{gp\_tree.py} los crea con \texttt{type()}, así que devuelve el árbol sin cambios y sin error (se verificó que no cambia ninguno de 50 árboles). & Los pesos de los filtros, los pesos $n_1$, $n_2$ de la agregación y los tamaños de \textit{pooling} nunca se ajustan, y solo cambian al reemplazar el subárbol completo. Cerca del 20\,\% de los hijos son copias exactas de su padre. \bigstrut[t]\\
+			Rango de los pesos & \texttt{random\_filters} usa \texttt{numpy.random.randint(-5, 5)}, que excluye el extremo superior. & Los pesos quedan en $\{-5,\dots,4\}$, mientras que el artículo indica $\{-5,\dots,5\}$. \\
+			Mutación de subárbol & \texttt{mutUniform} con árboles completos de profundidad 0 a 6, limitado a profundidad 8. & Puede generar raíces de concatenación anidadas (5 de las 84 corridas del diseño principal). \bigstrut[b]\\
+			\hline
+		\end{tabular}
+	\end{table}
+
+	Aw y Dw usan pesos en $\{-5,\dots,5\}$ y reemplazan la mutación de efímeros por una que sí actúa sobre los filtros, cambiando entre 1 y 3 pesos de cada filtro en $\pm1$ dentro del rango. Los demás efímeros quedan igual que en A y D, para que la única diferencia sea el ajuste de los pesos. Como se vio en la Sección~\ref{sec:filtros}, este cambio sube algo el fitness de CV, pero no el test.

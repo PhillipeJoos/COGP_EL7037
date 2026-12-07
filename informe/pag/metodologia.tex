@@ -1,0 +1,105 @@
+% ------------------------------------------------------------------------------
+% 3. METODOLOGÍA
+% ------------------------------------------------------------------------------
+\section{Metodología}
+\label{sec:metodologia}
+
+\subsection{Implementación}
+
+	Se partió del código público de COGP \cite{cogpcode}, en Python con DEAP \cite{deap}, y se reorganizó para lanzar barridos de estrategias, datasets y semillas, reanudar corridas interrumpidas y guardar en cada corrida un archivo \texttt{metrics.json} con el mejor árbol, el \textit{Hall of Fame} (los 10 mejores árboles), la evolución del fitness y del tamaño, y la accuracy de test. Todos los análisis leen esos archivos.
+
+	Se usaron los mismos parámetros del artículo, es decir, población de 500, 50 generaciones, torneo de tamaño 7, elitismo de 1\,\%, cruzamiento 0.5, mutación 0.49 y profundidad de 2 a 8. El fitness es la accuracy media de una validación cruzada estratificada de 5 pliegues con \texttt{LinearSVC} y normalización MinMax. En KTH-TIPS se usó la formulación primal de la SVM, porque la dual no convergía con miles de características y era mucho más lenta. En las 15 corridas en que se compararon, ambas formulaciones dan el mismo test en 14 y una diferencia de 3.3 puntos en la restante. Una corrida tarda entre 8 minutos (FEI\_1) y 10 horas (KTH-TIPS) con 8 procesos en paralelo.
+
+	El núcleo evolutivo de las estrategias A a D es el del código original, sin corregir. Al revisarlo se encontraron tres particularidades, que se detallan en el Anexo~\ref{anexo:codigo}.
+	\begin{itemize}
+		\item La mutación de efímeros no hace nada, porque \texttt{gp.mutEphemeral} de DEAP no reconoce los efímeros del código y devuelve el árbol sin cambios. En consecuencia, \textbf{los pesos de los filtros nunca se ajustan}, y solo cambian cuando la mutación de subárbol o el cruzamiento reemplazan el filtro completo. Además, cerca del 20\,\% de los hijos son copias exactas de su padre.
+		\item Los pesos de los filtros van de $-5$ a $4$, y no de $-5$ a $5$ como dice el artículo.
+		\item La mutación de subárbol puede generar raíces de concatenación anidadas.
+	\end{itemize}
+	Para medir el efecto de las dos primeras se crearon las estrategias Aw y Dw (Sección~\ref{sec:estrategias}).
+
+\subsection{Estrategias}
+\label{sec:estrategias}
+
+	Cada estrategia es un conjunto de primitivas (Tabla~\ref{tab:estrategias}). Todas parten de un catálogo único, y antes de cada corrida se verifica que el conjunto sea cerrado, es decir, que exista un camino de tipos desde la imagen hasta el vector de características.
+
+	Los operadores de bordes son Sobel, Laplaciano, Prewitt y un filtro diagonal. Los de textura son LBP \cite{ojala2002}, diferencia de gaussianas (DoG), Gabor y varianza local. Gabor evoluciona su orientación ($0^\circ$, $45^\circ$, $90^\circ$ o $135^\circ$) y el tamaño de su kernel (5, 7 o 9), y la varianza local, el lado de su ventana. A diferencia de la convolución de COGP, estos operadores son \textbf{fijos}, ya que no dependen de pesos sorteados al azar.
+
+	\begin{table}[H]
+		\centering
+		\caption{Estrategias (conjuntos de primitivas) evaluadas.}
+		\label{tab:estrategias}
+		\small
+		\begin{tabular}{lc>{\raggedright\arraybackslash}p{11.2cm}}
+			\hline
+			\textbf{Estr.} & \textbf{Primitivas} & \textbf{Conjunto de funciones} \bigstrut\\
+			\hline
+			A & 19 & Original de COGP, con convolución, \textit{pooling}, agregación (\texttt{Add}/\texttt{Sub}), reescalado (\texttt{Abs}/\texttt{Sqrt}/\texttt{ReLU}) y concatenación \bigstrut[t]\\
+			B & 27 & A + bordes en cualquier capa \\
+			B1 & 23 & A + bordes, solo sobre la imagen de entrada \\
+			C & 27 & A + textura en cualquier capa \\
+			C1 & 23 & A + textura, solo sobre la imagen de entrada \\
+			D & 5 & Restringida, solo con concatenación (\texttt{Root2}--\texttt{Root4}), \texttt{MaxP} y \texttt{Conv} \\
+			E & 35 & A + bordes y textura en cualquier capa \\
+			H & 27 & A + jerarquía opcional, con bordes sobre la imagen y textura sobre los bordes \\
+			Aw, Dw & 19, 5 & A y D con pesos en $\{-5,\dots,5\}$ y una mutación que sí los ajusta (cambia 1 a 3 pesos en $\pm1$) \\
+			A\_mo & 19 & A con NSGA-II y dos objetivos, accuracy de CV (máx.) y número de nodos (mín.) \\
+			A\_nsga & 19 & Control de A\_mo, con el mismo NSGA-II y un solo objetivo (accuracy de CV) \bigstrut[b]\\
+			\hline
+		\end{tabular}
+	\end{table}
+
+	Las estrategias B, C y D corresponden a las propuestas del enunciado (bordes, textura y conjunto restringido). B1 y C1 restringen los operadores nuevos a la primera capa, como un banco de filtros fijo. E pone ambas familias a competir, y H fuerza el orden imagen $\rightarrow$ bordes $\rightarrow$ textura, como una jerarquía.
+
+	\paragraph{Multiobjetivo.}
+	A\_mo usa NSGA-II \cite{deb2002}, con selección por torneo binario según rango y distancia de \textit{crowding}, el mismo cruzamiento y mutación de A, y reemplazo $(\mu+\lambda)$. Sin más cambios, la población colapsaba en unas 7 generaciones a copias de 2 a 5 puntos del frente y la búsqueda se detenía, por lo que en el reemplazo se eliminan los duplicados en el espacio de objetivos. Del frente final se eligen tres árboles. El criterio principal, fijado antes de correr, es el de mayor accuracy de CV. Los otros dos son el \textit{compacto}, que es el de menos nodos con accuracy a menos de 1 punto de la máxima, y la \textit{rodilla} del frente. A\_nsga permite separar el efecto del objetivo de tamaño (A\_mo frente a A\_nsga) del efecto del cambio de algoritmo (A\_nsga frente a A).
+
+\subsection{Datasets}
+
+	Se usaron cuatro problemas (Tabla~\ref{tab:datasets} y Figura~\ref{fig:datasets}). FEI\_1 y JAFFE son los del artículo. Como las particiones del artículo no se publicaron, se construyeron las propias con semilla fija, y en JAFFE la nuestra es distinta a la del artículo. Se verificó, por \textit{hash}, que ninguna imagen de test aparece en entrenamiento.
+
+	\begin{table}[H]
+		\centering
+		\caption{Datasets utilizados. El piso es la accuracy de test de una SVM lineal sobre los píxeles.}
+		\label{tab:datasets}
+		\small
+		\begin{tabular}{lcccc>{\raggedright\arraybackslash}p{4.3cm}}
+			\hline
+			\textbf{Dataset} & \textbf{Clases} & \textbf{Tamaño} & \textbf{Train / test} & \textbf{Piso} & \textbf{Descripción} \bigstrut\\
+			\hline
+			FEI\_1 \cite{fei} & 2 & $60\times40$ & 150 / 50 & 94.0 & Expresión neutral o sonriente \bigstrut[t]\\
+			JAFFE \cite{lyons2020} & 7 & $32\times32$ & 140 / 73 & 93.2 & Seis emociones básicas y neutral, de 10 personas \\
+			JAFFE\_SI & 7 & $32\times32$ & 149 / 64 & 37.5 & JAFFE con 3 personas (KM, NM, YM) solo en test \\
+			KTH-TIPS \cite{kth} & 10 & $50\times50$ & 480 / 330 & 41.2 & Texturas de 10 materiales, 81 imágenes cada uno \bigstrut[b]\\
+			\hline
+		\end{tabular}
+	\end{table}
+
+	\begin{figure}[H]
+		\centering
+		\begin{subfigure}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{p/ds_fei.png}\caption{FEI\_1}\end{subfigure}\hfill
+		\begin{subfigure}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{p/ds_jaffe.png}\caption{JAFFE}\end{subfigure}\hfill
+		\begin{subfigure}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{p/ds_jaffe_si.png}\caption{JAFFE\_SI}\end{subfigure}\hfill
+		\begin{subfigure}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{p/ds_kth.png}\caption{KTH-TIPS}\end{subfigure}
+		\caption{Ejemplos de imágenes de cada dataset.}
+		\label{fig:datasets}
+	\end{figure}
+
+	Los dos últimos se agregaron a partir de los comentarios de los avances. En JAFFE cada persona tiene unas 20 fotos, y la partición por imagen deja fotos casi idénticas de la misma persona en entrenamiento y test. En JAFFE\_SI (\textit{subject independent}) tres personas completas quedan solo en test, y el fitness usa una validación cruzada agrupada por persona (\texttt{GroupKFold}, 5 pliegues), de modo que cada pliegue valida con personas que no están en su entrenamiento. KTH-TIPS es un problema de textura, distinto de las caras, que permite probar si la familia de textura ayuda donde la textura es la información relevante. Se usó la versión original de 810 imágenes, que es la que coincide con la Tabla III del artículo. Se recortó el cuadrado central de cada imagen, se redujo a $50\times50$ y se separaron 48 imágenes por clase para entrenamiento.
+
+	Los pisos de la Tabla~\ref{tab:datasets} muestran dos situaciones distintas. En FEI\_1 y JAFFE los píxeles ya dan 93 a 94\,\%, mientras que en JAFFE\_SI y KTH-TIPS dejan un margen amplio de mejora. FEI\_1 y JAFFE son además los conjuntos más pequeños, con 50 y 73 imágenes de test.
+
+\subsection{Referencias de comparación}
+
+	\begin{itemize}
+		\item \textbf{SVM sobre píxeles.} Es la misma \texttt{LinearSVC} con MinMax de COGP, aplicada directamente a los píxeles. Sirve de piso, ya que COGP debe superarla para aportar algo.
+		\item \textbf{CNN-5.} Es la CNN del artículo, con dos capas convolucionales, un \textit{max-pooling}, dos densas, \textit{dropout}, \textit{batch} de 128 y 500 épocas, entrenada con 30 semillas. El artículo no indica el número de filtros, el tamaño del kernel, el de la capa densa ni el optimizador. En caras se usaron 32 y 64 filtros de $3\times3$, una densa de 128 y Adadelta. En KTH-TIPS la configuración se eligió por validación cruzada en el entrenamiento, entre 24 combinaciones (Sección~\ref{sec:kth}). Se reporta el test de la última época, sin elegir la época con el test.
+	\end{itemize}
+
+\subsection{Diseño experimental y análisis estadístico}
+
+	El diseño principal (A, B, B1, C, C1 y D en FEI\_1 y JAFFE) usa 7 semillas (1 a 5, 7 y 13). Los experimentos agregados después usan 5 semillas (JAFFE\_SI con A a D, A\_mo y A\_nsga; KTH-TIPS con A, B y C; E, H y Dw en caras) o 3 semillas (B1 y C1 en JAFFE\_SI, Aw y Dw en KTH-TIPS, que se tratan como exploratorias). En total son 199 corridas. Por costo, en KTH-TIPS y JAFFE\_SI no se evaluaron todas las estrategias.
+
+	Para cada corrida se registra la accuracy de test del mejor árbol (mayor fitness), su fitness de CV, su tamaño (nodos), su profundidad y el número de características. Las estrategias se comparan con la prueba de suma de rangos de Wilcoxon (Mann-Whitney) \cite{mannwhitney1947} al 5\,\%, como en el artículo, y con corrección de Holm \cite{holm1979} por comparaciones múltiples. La prueba es \textbf{no pareada}, porque la misma semilla no produce la misma población inicial con conjuntos de primitivas distintos. Se usa la aproximación normal (\texttt{scipy.stats.ranksums}), con la que el menor $p$ posible es 0.009 con 5 corridas por grupo y 0.0495 con 3 frente a 3. Por eso, ninguna diferencia con 3 semillas puede sobrevivir la corrección de Holm, y esas comparaciones se reportan como indicios.
+
+	Ninguna decisión (configuración de la CNN-5, criterio para elegir el árbol en A\_mo, parámetros de las estrategias) se tomó mirando el test.
