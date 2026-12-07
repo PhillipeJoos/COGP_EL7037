@@ -101,11 +101,17 @@ def critica1_regimenes(runs, pix, cnn, diag):
 
 
 def critica1_sobreajuste():
+    """Train (SVM sobre sus propias imágenes) -> CV de la evolución (fitness) -> test,
+    mejor árbol de cada corrida de A-D. Train sale de train_acc_mejor.py; el CV de la
+    evolución y el ρ dentro del HOF, de sobreajuste_cv.py."""
     d = pd.read_csv(os.path.join(RES, "sobreajuste_cv.csv"))
     ev = d[d.strategy != "pixeles"]
-    r0 = ev[ev["rank"] == 0]
-    etapas = ["cv_evolucion", "cv_otra", "test"]
-    etiq = ["CV de la\nevolución", "Otra\npartición", "Test"]
+    tr = pd.read_csv(os.path.join(RES, "train_acc_mejor.csv"))
+    r0 = ev[ev["rank"] == 0].merge(tr[["dataset", "strategy", "seed", "train_acc"]],
+                                    on=["dataset", "strategy", "seed"])
+    px = d[d.strategy == "pixeles"].merge(tr[tr.strategy == "pixeles"][["dataset", "train_acc"]], on="dataset")
+    etapas = ["train_acc", "cv_evolucion", "test"]
+    etiq = ["Train", "CV de la\nevolución", "Test"]
     fig, axes = plt.subplots(1, 4, figsize=(15, 4.8))
     for ax, ds in zip(axes, DATASETS):
         sub = r0[r0.dataset == ds]
@@ -116,10 +122,10 @@ def critica1_sobreajuste():
         for k, v in enumerate(m):
             ax.text(k, v + 1.2, f"{v:.1f}", ha="center", va="bottom", fontsize=11, color=TINTA,
                     fontweight="bold")
-        p = d[(d.strategy == "pixeles") & (d.dataset == ds)][etapas].iloc[0].to_numpy(float)
+        p = px[px.dataset == ds][etapas].iloc[0].to_numpy(float)
         ax.plot(range(3), p, color=PIX, lw=2, ls=(0, (4, 3)), marker="D", ms=6, zorder=2)
         rho = ev[ev.dataset == ds][["cv_evolucion", "test"]].corr(method="spearman").iloc[0, 1]
-        brecha = m[0] - m[2]
+        brecha = m[1] - m[2]
         col = CORAL if ds == "JAFFE_SI" else (AZUL if ds == "KTH" else SUAVE)
         ax.set_title(f"{ds.replace('KTH', 'KTH-TIPS')}", fontsize=14, color=TINTA, fontweight="bold",
                      loc="left", pad=26)
@@ -129,7 +135,8 @@ def critica1_sobreajuste():
         ax.set_xticklabels(etiq, fontsize=10.5, color=TINTA)
         lo = min(np.min(sub[etapas].to_numpy()), p.min())
         hi = max(np.max(sub[etapas].to_numpy()), p.max())
-        ax.set_ylim(lo - 4, hi + 6)
+        ax.set_ylim(lo - 4, hi + 4)
+        ax.set_yticks([t for t in ax.get_yticks() if lo - 4 <= t <= 100])
         ax.set_xlim(-0.3, 2.3)
         limpiar(ax)
     axes[0].set_ylabel("Accuracy (%)")
@@ -145,23 +152,19 @@ def critica1_sobreajuste():
 
 
 def critica2_cnn_kth(runs, cnn, diag):
-    sens = pd.read_csv(os.path.join(BAS, "cnn5_KTH_sens_test_todas.csv"))
     orig = pd.read_csv(os.path.join(BAS, "cnn5_KTH.csv")).test_accuracy
     kth = runs[runs.dataset == "KTH"]
     filas = [  # (etiqueta, valores, color, grupo)
         ("CNN-5 original (Avance 4)", orig, CNN, "cnn"),
-        ("CNN-5, 24 configuraciones (media de cada una)", sens.groupby("config").test_accuracy.mean(), PIX, "barrido"),
         ("CNN-5 elegida por CV", cnn["KTH"], CNN, "cnn"),
-        ("+ estandarización por imagen", diag[diag.condicion == "std"].test_accuracy, CNN, "cnn"),
-        ("+ otras 4 particiones train/test", diag[diag.condicion == "split"].test_accuracy, CNN, "cnn"),
-        ("+ aumento de datos (giros y espejos)", diag[diag.condicion == "aug"].test_accuracy, CORAL, "cnn"),
+        ("CNN-5 elegida + aumento de datos", diag[diag.condicion == "aug"].test_accuracy, CORAL, "cnn"),
         ("COGP Dw (restringida)", kth[kth.strategy == "Dw"].test_accuracy, AZUL, "cogp"),
         ("COGP A (original)", kth[kth.strategy == "A"].test_accuracy, AZUL, "cogp"),
         ("COGP Aw", kth[kth.strategy == "Aw"].test_accuracy, AZUL, "cogp"),
         ("COGP B (bordes)", kth[kth.strategy == "B"].test_accuracy, AZUL, "cogp"),
         ("COGP C (textura)", kth[kth.strategy == "C"].test_accuracy, AZUL, "cogp"),
     ]
-    fig, ax = plt.subplots(figsize=(12, 6.2))
+    fig, ax = plt.subplots(figsize=(12, 5.4))
     rng = np.random.default_rng(1)
     n = len(filas)
     for k, (lab, v, col, grupo) in enumerate(filas):
@@ -184,10 +187,9 @@ def critica2_cnn_kth(runs, cnn, diag):
     ax.text(82.56, n - 0.35, "CNN-5 del paper 82.6", color=CORAL, fontsize=10.5, ha="center")
     ax.axvline(78.49, color=AZUL, ls=(0, (4, 3)), lw=1.2, zorder=0, alpha=0.7)
     ax.text(78.49, -1.25, "COGP del paper 78.5", color=AZUL, fontsize=10.5, ha="center")
-    ax.set_xlim(55, 93)
+    ax.set_xlim(65, 92)
     ax.set_ylim(-1.5, n)
     ax.set_xlabel("Accuracy de test en KTH-TIPS (%)  ·  píxeles + SVM: 41.2 (fuera del eje)")
-    ax.text(55.3, ys[3] - 0.45, "las dos juntas: 22.4 (no entrena)", fontsize=9.5, color=SUAVE)
     for lado in ("top", "right"):
         ax.spines[lado].set_visible(False)
     ax.grid(axis="x", color=GRILLA, linewidth=0.8, zorder=0)
@@ -201,9 +203,14 @@ def critica2_cnn_kth(runs, cnn, diag):
 
 def main():
     runs, pix, cnn, diag = cargar()
-    for f in (critica1_regimenes(runs, pix, cnn, diag), critica1_sobreajuste(),
-              critica2_cnn_kth(runs, cnn, diag)):
-        print("Guardado:", f)
+    import sys
+    pedidas = set(sys.argv[1:]) or {"regimenes", "sobreajuste", "cnn"}
+    if "regimenes" in pedidas:
+        print("Guardado:", critica1_regimenes(runs, pix, cnn, diag))
+    if "sobreajuste" in pedidas:
+        print("Guardado:", critica1_sobreajuste())
+    if "cnn" in pedidas:
+        print("Guardado:", critica2_cnn_kth(runs, cnn, diag))
 
 
 if __name__ == "__main__":
