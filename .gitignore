@@ -35,12 +35,9 @@ data/KTH/
 # Entornos virtuales de Python (cada PC instala con requirements.txt)
 .venv/
 venv/
-<<<<<<< HEAD
 logs_cola/
 skip_local.txt
 skip_cola2.txt
-=======
 
 # Zips de datos para compartir entre nosotros (no redistribuibles)
 data/*.zip
->>>>>>> 3c20d27cc6cdc40ed874d5127b557ebe63466554
