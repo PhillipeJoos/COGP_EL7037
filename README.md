@@ -1,56 +1,83 @@
 # COGP — Evolución e interpretabilidad de pipelines de procesamiento de imágenes
 
-Estructura del proyecto para comparar las estrategias A, B, B1, C, C1 y D sobre varios datasets.
+Proyecto 3 de EL7037 Computación Evolutiva (FCFM, Universidad de Chile, 2026).
+Reimplementa COGP (Bi, Xue y Zhang, CEC 2019): programación genética con
+operadores convolucionales que construye features para un SVM lineal. La
+pregunta es **qué operadores emergen** según el dataset, comparando conjuntos de
+primitivas: A (completo), B (bordes), C (textura), D (restringido) y variantes
+(B1, C1, Aw, Dw, E, H, multiobjetivo A_mo / B1_mo / C1_mo, control A_nsga).
 
-## Estado del proyecto (2026-11-07)
+- Informe final: [`informe/main.pdf`](informe/main.pdf) (fuente LaTeX en `informe/`).
+- Resultados por corrida: `results/<estrategia>/<dataset>/seed_XX/metrics.json`.
+- Resúmenes: `results/summary_{runs,strategy}.csv`, `results/stats_<DS>.csv`.
 
-### Corridas completas
+## Resultados finales
 
-Seis estrategias × dos datasets × 7 semillas (1-5, 7, 13), todas a 50
-generaciones: 84 corridas. Más la CNN-5 con 30 semillas en ambos datasets.
+Test medio (%) de COGP (todas las estrategias), CNN-5 y SVM lineal sobre píxeles.
 
-| Dataset | Estrategia | Test (%) | Fitness CV (%) | Nodos |
-|---|---|---|---|---|
-| FEI_1 | A | 95.14 ± 2.27 | 97.33 ± 0.77 | 36.3 ± 12.4 |
-| FEI_1 | B | 93.43 ± 0.98 | 98.19 ± 0.51 | 34.4 ± 6.5 |
-| FEI_1 | B1 | 94.00 ± 2.31 | 97.05 ± 1.01 | 32.6 ± 10.1 |
-| FEI_1 | C | 95.14 ± 2.27 | 97.52 ± 0.92 | 36.3 ± 19.1 |
-| FEI_1 | C1 | 96.57 ± 1.51 | 97.62 ± 0.52 | 37.9 ± 11.4 |
-| FEI_1 | D | 95.43 ± 3.41 | 98.67 ± 0.77 | 39.3 ± 11.4 |
-| FEI_1 | CNN-5 (n=30) | 95.20 ± 1.79 | – | – |
-| JAFFE | A | 91.39 ± 1.89 | 86.02 ± 2.60 | 62.1 ± 18.9 |
-| JAFFE | B | 91.39 ± 2.71 | 82.96 ± 1.62 | 36.9 ± 10.9 |
-| JAFFE | B1 | 91.98 ± 1.46 | 82.86 ± 1.60 | 42.4 ± 9.9 |
-| JAFFE | C | 91.39 ± 1.04 | 87.14 ± 0.92 | 32.6 ± 8.9 |
-| JAFFE | C1 | 91.78 ± 1.12 | 87.86 ± 1.75 | 41.4 ± 14.1 |
-| JAFFE | D | 91.39 ± 1.30 | 87.86 ± 0.72 | 37.3 ± 7.3 |
-| JAFFE | CNN-5 (n=30) | 91.87 ± 1.83 | – | – |
+| Dataset | Píxeles + SVM | CNN-5 | COGP | CV − test (COGP) | Lectura |
+|---|---|---|---|---|---|
+| FEI_1 | 94.0 | 95.2 | 95.0 | +2.8 | empate en el techo |
+| JAFFE | 93.2 | 91.9 | 91.5 | −5.6 | empate en el techo |
+| KTH-TIPS | 41.2 | 72.7 (elegida por CV) | 81.9 (B 85.9, C 85.9, A 79.4) | +5.3 | COGP gana |
+| JAFFE_SI (personas separadas) | 37.5 | 57.9 | 40.7 | +20.0 | COGP pierde (sobreajuste) |
 
-SVM lineal sobre píxeles: FEI_1 90.00 (configuración del paper) / 94.00
-(pipeline de COGP con MinMax); JAFFE 93.15. Paper: FEI_1 COGP 94.60 ± 2.74,
-CNN-5 95.40 ± 1.30; JAFFE (otro split) COGP 86.41 ± 3.14, CNN-5 90.96 ± 2.68.
+Corridas: 7 semillas en los experimentos originales (1-5, 7, 13) y 3-5 en los
+nuevos; 50 generaciones, población 500. CNN-5 con 30 semillas. Tests entre
+estrategias: Wilcoxon rank-sum no pareado con corrección de Holm.
 
-### Hallazgos principales (Wilcoxon rank-sum al 5%, como el paper; Holm aparte)
+Hallazgos principales:
+- Ninguna estrategia gana en test en FEI_1 ni JAFFE; en el CV de JAFFE, C/C1/D > B/B1.
+- En KTH, bordes (B) y textura (C) empatan y ambas superan a A por ~5 pp; el
+  conjunto restringido cuesta ~7 pp en KTH, pero no en caras.
+- La complejidad no predice la accuracy (Spearman tamaño~test ≈ 0.1).
+- Multiobjetivo (A_mo): árboles de 12-28 nodos con el mismo test que A (36-62 nodos).
+- Transferencia asimétrica: JAFFE → FEI_1 funciona; FEI_1 → JAFFE se degrada.
+- JAFFE_SI: el fitness se sobreajusta a las personas de train (CV 60 vs test 41);
+  simplificar el árbol no reduce la brecha (`analysis/sobreajuste_cv.py`).
+- COGP usa 500-15.000 parámetros contra 1,6-7,3 M de la CNN-5.
 
-- **Test:** sin diferencias en JAFFE (Kruskal p = 0.98). En FEI_1 la mayor es
-  C1 > B (p = 0.005), que con las 15 comparaciones ya no sobrevive Holm
-  (ajustado 0.074). CNN-5 > B en FEI_1; el resto no se distingue de la CNN.
-- **Fitness de CV en JAFFE:** C, C1 y D (87–88%) > B y B1 (83%), p = 0.002–0.003,
-  Holm 0.026–0.029. Es la única diferencia que sobrevive la corrección.
-- **D (solo Root, MaxP y Conv)** iguala a todas en test y tiene el fitness de
-  CV más alto en ambos datasets: quitar operadores no empeora.
-- **Tamaño:** A crece mucho más en JAFFE (62 nodos vs 33–42); el tamaño no
-  predice el test en ningún dataset.
-- **Operadores:** la familia agregada se adopta en casi todas las corridas.
-  Bordes restringidos a la entrada (B1) se usan menos que en B (18% vs 31% en
-  FEI_1). En textura domina Gabor; sus parámetros cambian con el dataset
-  (FEI_1: 7×7 y 45°; JAFFE: 5×5 y 0°/45°/135°). En D la convolución pasa a ser
-  ~66% de los nodos.
-- **Correcciones al Avance 2:** "B reduce la varianza" no se sostiene; la
-  importancia de ramas medía sobre todo el tamaño de la rama (ver control al
-  azar en `branch_importance_*.csv`).
+Detalle y figuras en el informe y en `results/` (`metricas_todas.png`,
+`critica1_*.png`, `critica2_cnn_kth.png`, `diversidad_estructural.png`,
+`transferencia_matriz_test.png`, `mo_*.png`, `parametros_por_metodo.png`).
 
-### Decisiones tomadas (no cambiar sin conversarlo)
+## Datos y licencias
+
+| Dataset | En el repo | Cómo obtenerlo |
+|---|---|---|
+| FEI_1 | sí (`data/FEI_1/`, tal como viene en el código original de COGP) | — |
+| JAFFE / JAFFE_SI | **no**: su licencia prohíbe redistribuirlo | Pedirlo en <https://zenodo.org/records/3451524>, copiar los `.tiff` a `data/JAFFE/` y correr `scripts/prepare_jaffe.py` (JAFFE_SI: `--por-persona --seed 1 --n-test-posers 3`) |
+| KTH-TIPS | **no** | Descargar KTH-TIPS en <https://www.csc.kth.se/cvap/databases/kth-tips/>, copiar a `data/KTH_raw/` y correr `scripts/prepare_kth.py` |
+
+Las figuras que muestran imágenes de JAFFE se generan en `results_local/` y no
+se versionan; `informe/img/p/ds_jaffe*.png` tampoco (compilar el informe en
+local requiere generarlas). Los resultados (`metrics.json`, árboles, CSV) no
+contienen imágenes.
+
+Si usan los datasets, citen: Lyons, Kamachi y Gyoba (1998) para JAFFE; Thomaz
+para FEI; Fritz, Hayman, Caputo y Eklundh para KTH-TIPS
+(referencias completas en `informe/library.bib`).
+
+## Créditos
+
+El núcleo evolutivo (`src/evalGP.py`, `gp_tree.py`, `gp_restrict.py`,
+`strongGPDataType.py`, `FEVal_norm_fast.py`, `saveFile2.py`, parte de
+`functionSet.py`) proviene del código publicado por Ying Bi para el paper; el
+historial de este repo parte de esos commits. Si usan el código, citen:
+
+```bibtex
+@inproceedings{bi2019evolutionary,
+  title     = {An Evolutionary Deep Learning Approach Using Genetic Programming
+               with Convolution Operators for Image Classification},
+  author    = {Bi, Ying and Xue, Bing and Zhang, Mengjie},
+  booktitle = {2019 IEEE Congress on Evolutionary Computation (CEC)},
+  pages     = {3197--3204},
+  year      = {2019},
+  doi       = {10.1109/CEC.2019.8790151}
+}
+```
+
+## Notas metodológicas
 
 - Tests entre estrategias **no pareados** (`analysis/stats.py`): la misma
   semilla no da la misma población inicial con primitivas distintas.
@@ -64,72 +91,15 @@ CNN-5 95.40 ± 1.30; JAFFE (otro split) COGP 86.41 ± 3.14, CNN-5 90.96 ± 2.68.
     subárbol o cruzamiento;
   - `random_filters` usa `randint(-5, 5)`: pesos en -5..4, nunca 5 (el paper
     dice -5..5).
-- JAFFE y KTH no van al repo. Antes de mezclar corridas de dos PC, comparar
+- Antes de mezclar corridas de dos PC, comparar los
   hashes (`Get-FileHash data\<DATASET>\*.npy`).
 - `run.py` usa 50 generaciones por defecto desde el 2026-10-16 (antes 35).
 - Experimentos nuevos (desde el Avance 3): **3 semillas (1, 2, 3)**.
 
-### Feedback del Avance 3 y qué se implementó (2026-11-07)
-
-| Feedback | Respuesta |
-|---|---|
-| Otro dataset, más complejo | KTH (texturas, 10 clases): A, B, C, D × 3 semillas con `--svm-primal` |
-| Separar individuos en JAFFE | `JAFFE_SI`: 3 personas completas a test **y** fitness con CV agrupada por persona (`GroupKFold(5)`). Las 6 estrategias × 3 semillas |
-| Menos semillas | 3 por experimento nuevo |
-| Niveles jerárquicos (Av. 2) | Estrategia `H`: bordes solo sobre la imagen de entrada, textura solo sobre ese mapa de bordes, y su salida entra al resto del árbol. Nivel opcional. `operator_params.py` mide además si en `E` la textura aparece sobre bordes sin forzarlo |
-| Bordes y textura a la vez | Estrategia `E` (35 primitivas) |
-| Revisar pesos de la convolución | Estrategias `Aw` y `Dw` (= A y D) con filtros en -5..5 y una mutación que **sí** ajusta pesos (perturba 1–3 pesos en ±1). Los demás efímeros no se tocan, igual que en A/D. FEI_1 y JAFFE × 3 semillas. Más `analysis/conv_filters.py` |
-
-Pisos de píxeles (`scripts/pixel_baselines.py`, LinearSVC, test):
-FEI_1 90.0 / 94.0 (config. paper / pipeline COGP), JAFFE 93.2, **JAFFE_SI
-45.3 / 37.5**, **KTH 41.2**. JAFFE_SI y KTH dejan margen real para ver
-diferencias.
-
-Hipótesis declaradas antes de correr:
-- **KTH:** en textura se espera mayor adopción y beneficio de la familia de
-  textura (C sobre B). Riesgo: COGP aplana mapas que dependen de la posición.
-  Referencias del paper: COGP 78.49 ± 2.15, CNN-5 82.56, LBP+SVM 82.71.
-- **JAFFE_SI:** sin "gemelos", el test debería caer mucho y las estrategias
-  podrían separarse.
-- **Aw/Dw:** si ajustar los pesos ayuda, Dw debería superar a D (D es ~66%
-  convolución); la prueba de `conv_filters.py --azar` dice si los pesos
-  evolucionados importan.
-
-### Pendiente
-
-1. **Correr los experimentos del Avance 3** (comandos abajo; prioridades en
-   la página "Pruebas pendientes COGP"). Ninguno en el PC principal de
-   Phillipe. Núcleo: Dw, E y H en FEI_1 y JAFFE; JAFFE_SI con A, B, C, D;
-   KTH con B y C; CNN-5 en JAFFE_SI y KTH.
-2. **Multiobjetivo (Bruhn) — implementado, falta correr.** Estrategias
-   `A_mo`, `B1_mo` y `C1_mo` (mismo pset que A, B1 y C1). NSGA-II como en la
-   Tarea 2: torneo binario por rango y crowding (`selTournamentDCD`),
-   `varAnd` sin cambios y reemplazo (μ+λ) con `selNSGA2` (`eaNSGA2` en
-   `evalGP.py`). Objetivos: accuracy de CV (max) y nº de nodos (min).
-   Diferencia declarada: el reemplazo pasa de generacional con 1% de élite a
-   (μ+λ). Individuo para test (criterio principal, fijado antes de correr):
-   mayor accuracy de CV, desempate por menos nodos (= `hof[0]`). Se guardan
-   además todo el frente final con el test de cada punto y los criterios
-   `compact` (menos nodos con accuracy ≥ máx − 1 pp, `COGP_MO_DELTA`) y
-   `knee`, en `metrics.json["multiobjective"]` y `pareto_front.pickle`.
-   Control `A_nsga`: mismo bucle NSGA-II con un solo objetivo (accuracy).
-   `A_mo` vs `A_nsga` aísla el objetivo de tamaño; `A_nsga` vs `A` aísla el
-   cambio de algoritmo (torneo 7 + 1% élite -> torneo binario + μ+λ).
-   Eliminación de duplicados en el espacio de objetivos en el reemplazo
-   (`selNSGA2_sin_duplicados`): sin ella la población colapsaba en ~7
-   generaciones a copias de 2-5 puntos (todos en el frente 1) y la búsqueda
-   se detenía, tanto en `A_mo` como en `A_nsga`. Esas corridas quedan en
-   `results_descartados/sin_dedup/` como evidencia. `pop_objetivos.jsonl`
-   guarda los objetivos de la población por generación (evolución del frente).
-   La población debe ser múltiplo de 4. Comparar con rank-sum contra A, B1 y
-   C1, e hipervolumen entre las *_mo (referencia común, en el análisis).
-3. **Opcionales:** `ramas_del_arbol` recursivo en `Root` anidados (afecta 5 de
-   84 corridas); estrategia con bordes y textura juntos en la entrada.
-
-### Comandos para seguir en otro PC
+## Reproducir
 
 ```powershell
-git pull
+git clone https://github.com/PhillipeJoos/COGP_EL7037
 pip install -r requirements.txt
 $env:OMP_NUM_THREADS=1; $env:MKL_NUM_THREADS=1; $env:OPENBLAS_NUM_THREADS=1
 
@@ -143,7 +113,7 @@ Get-FileHash data\KTH\kth_*_data.npy | Format-Table Hash, Path
 python run.py -s Aw Dw -d FEI_1 --seeds 1 --population 50 --generations 5 --out-root results_smoke
 python run.py -s A -d JAFFE_SI --seeds 1 --population 50 --generations 5 --out-root results_smoke
 
-# barridos (ajustar --workers a los núcleos físicos; repartir entre PCs)
+# barridos (ajustar --workers a los núcleos físicos)
 python run.py -s A B B1 C C1 D -d JAFFE_SI --seeds "1-3" --workers 8   # ~15-20 h
 python run.py -s Dw E H -d FEI_1 JAFFE --seeds "1-3" --workers 8      # ~12-18 h
 python run.py -s A B C D -d KTH --seeds "1-3" --svm-primal --workers 8 # ~60 h
@@ -160,21 +130,15 @@ python analysis/extract_hof.py; python analysis/family_usage_hof.py; python anal
 python analysis/conv_filters.py --azar 20 -s A D Aw Dw -d FEI_1 JAFFE   # ~30 min
 ```
 
-Figuras listas para la presentación en `results/`: `metricas_todas.png`,
-`fitness_evolucion_todas_max.png`, `familias_todas_<dataset>_box_hof.png`,
-`familias_<estrategia>_FEI_1_vs_JAFFE_hof.png`, `complejidad_*.png`,
-`branch_importance_<dataset>.png`, `ramas_*_FEI_1_*.png`. Las figuras con
-imágenes de JAFFE se generan en `results_local/` (fuera del repo).
-
 ## Estructura
 
 ```
 COGP_Project/
-├── data/                        # .npy, fuera de git (ver .gitignore)
+├── data/                        # .npy: FEI_1 en git; JAFFE y KTH se generan en local
 │   ├── FEI_1/ f1_train_data.npy, f1_train_label.npy, f1_test_*.npy
 │   └── JAFFE/ ...
 ├── src/
-│   ├── functionSet.py           # (tuyo) operadores base + bordes
+│   ├── functionSet.py           # operadores base + bordes
 │   ├── functionSet_extra.py     # operadores de textura
 │   ├── primitives.py            # catálogo único: nombre, tipos, tags
 │   ├── strategies.py            # A, B, C, D como filtros sobre el catálogo
@@ -192,9 +156,6 @@ COGP_Project/
         metrics.json  hof.pickle  logbook.pickle  run.log  tree.png
 ```
 
-Del repo original faltan por copiar a `src/`: `gp_tree.py`, `gp_restrict.py`,
-`strongGPDataType.py`, `FEVal_norm_fast.py`. `COGP_main.py` queda reemplazado
-por `experiment.py` y puede archivarse.
 
 ## Uso
 
